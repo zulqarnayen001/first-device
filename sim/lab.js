@@ -401,7 +401,7 @@
     const box = $('#client'); if (!box) return;
     const list = E.allTags(sim.project);
     const review = S.readOnly && MODE === 'do';
-    const key = list.map((x) => x.tag.id + ':' + x.tag.name + ':' + x.device.name + ':' + (x.tag.verified ? x.tag.verified.at : '')).join('|') + '|' + S.readOnly + '|' + K.REL;
+    const key = list.map((x) => x.tag.id + ':' + x.tag.name + ':' + x.tag.address + ':' + x.tag.dataType + ':' + x.device.name + ':' + (x.tag.verified ? x.tag.verified.at : '')).join('|') + '|' + S.readOnly + '|' + K.REL;
     if (!force && key === clientKey) { updateClient(); return; }
     clientKey = key;
     const had = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.cmp : null;
@@ -983,7 +983,11 @@
         $('#cSay').innerHTML = `<p>${RX(C[s.then])}</p>`;
         speak(s.then, R(C[s.then]), { wait: true }).then(() => { if (T.i === steps.indexOf(s)) showNext(true); });
       } else if (s.id === 't14') finishTry();
-      else showNext(true);
+      else {
+        /* a correction hint has done its job once the step is right: put the step's own line back beside Next */
+        if (T.bad[s.id] && s.say && C[s.say]) $('#cSay').innerHTML = `<p>${RX(C[s.say])}</p>`;
+        showNext(true);
+      }
       dot('guide');
     }
     function showNext(on, label) {

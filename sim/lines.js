@@ -276,7 +276,7 @@ window.LINES = {
       title: 'Your result', pass: 'Passed', fail: 'Not yet',
       byDomain: 'By topic', review: 'Review each question',
       yours: 'Your answer', right: 'Correct answer', notAnswered: 'Not answered',
-      taskRows: { ok: 'Fixed and verified', wrong: 'Still doesn\'t match the machine', unverified: 'Right, but not marked verified' },
+      taskRows: { ok: 'Fixed and verified', kept: 'Already right, and verified', wrong: 'Still doesn\'t match the machine', unverified: 'Right, but not marked verified' },
       again: 'Take the check again', back: 'Back to the lesson'
     }
   },

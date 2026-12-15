@@ -487,7 +487,7 @@
       const state = v ? 'ok' : c ? (x.tag.verified ? 'misverified' : 'unverified') : 'wrong';
       if (tt.faulty) pts += (c ? 1 : 0) + (v ? 1 : 0);
       else if (!v) pts -= 1;
-      return { tag: tt.name, signal: tt.signal, tagName: x ? x.tag.name : null, state, configured: c, verified: v };
+      return { tag: tt.name, signal: tt.signal, tagName: x ? x.tag.name : null, state, configured: c, verified: v, planted: !!tt.faulty };
     });
     return { task: 'p1', points: Math.max(0, Math.min(4, pts)), rows };
   }

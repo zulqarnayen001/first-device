@@ -215,7 +215,7 @@
       <p class="lead">${T(TASK.brief)}</p>
       <p class="tstat ${st}">${st === 'submitted' ? IC.check : st === 'opened' ? IC.ring : IC.ring}<span><b>Task status:</b> ${TASK_WORDS[st]}</span></p>
       <p class="btns"><button type="button" class="pri big" id="tOpen">${IC.open}<span>${st === 'none' ? 'Open the task' : 'Open the task again'}</span></button></p>
-      <p class="small">The task opens the practice server over this page. When you select ${T(TASK.submit)} there, you come back here.${st === 'none' ? '' : ' Opening the task again starts it fresh, from the project as it was set up yesterday.'}${st === 'submitted' ? ` Your submitted result, ${S.task.result.points} of ${TASKPTS}, stays unless you submit again.` : ''}</p>
+      <p class="small">The task opens the practice server over this page. When you select ${T(TASK.submit)} there, you come back here.${st === 'none' ? '' : ' Opening the task again starts it fresh, from the project as it was set up yesterday.'}${st === 'submitted' ? ' The task you submitted stays as it is unless you submit again.' : ''}</p>
       <div class="qbar"><span class="grow"></span>
         <button type="button" class="sec" id="qPrev">${IC.left}<span>Previous</span></button>
         <button type="button" class="pri" id="qNext"><span>Next: review your answers</span>${IC.right}</button></div></section>`;
@@ -283,7 +283,7 @@
           <div class="obj"><dt>Objective</dt><dd>${T(it.objective)} · ${T(C.domains[it.domain])}</dd></div></dl></li>`; }).join('');
     const tr = S.task.result;
     const ROWW = Object.assign({ misverified: 'Set up right, but compared with a different reading' }, R.taskRows);
-    const trows = tr ? tr.rows.map((x) => `<li class="tk ${x.state}"><span class="tg mono">${esc(x.tag)}</span><span class="tsx">${x.state === 'ok' ? IC.check : x.state === 'unverified' || x.state === 'misverified' ? IC.ring : IC.cross}${T(ROWW[x.state] || x.state)}</span></li>`).join('')
+    const trows = tr ? tr.rows.map((x) => `<li class="tk ${x.state}"><span class="tg mono">${esc(x.tag)}</span><span class="tsx">${x.state === 'ok' ? IC.check : x.state === 'unverified' || x.state === 'misverified' ? IC.ring : IC.cross}${T((x.state === 'ok' && x.planted === false && ROWW.kept) || ROWW[x.state] || x.state)}</span></li>`).join('')
       : '<li class="tk wrong"><span class="tg">The task</span><span class="tsx">' + IC.cross + 'Not submitted, so it scores 0.</span></li>';
     scr.innerHTML = `<section class="card res" aria-labelledby="resh">
       <p class="eyebrow">Module check</p><h1 id="resh" tabindex="-1">${T(R.title)}</h1>
