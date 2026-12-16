@@ -54,60 +54,6 @@
     img.addEventListener('load', ok);
   });
 
-  /* ---------- one section at a time, with Continue buttons that are never locked ---------- */
-  function sections(order, names, key, onReveal) {
-    var shown = 0;
-    var saved = getJ(SS, key, 0);
-    if (typeof saved === 'number') shown = Math.max(0, Math.min(order.length - 1, saved));
-    var hashAt = order.indexOf((location.hash || '').slice(1));
-    if (hashAt > shown) shown = hashAt;
-    function reveal(upTo) {
-      if (upTo > shown) shown = upTo;
-      order.forEach(function (id, i) {
-        var sec = $(id);
-        if (sec) {
-          var was = sec.hidden;
-          sec.hidden = i > shown;
-          if (was && !sec.hidden && onReveal) onReveal(id);
-        }
-        var c = $('cont-' + id);
-        if (c) c.hidden = i < shown;
-      });
-      setJ(SS, key, shown);
-      var oa = $('openAll'); if (oa) oa.hidden = shown >= order.length - 1;
-    }
-    order.slice(0, -1).forEach(function (id, i) {
-      var sec = $(id);
-      if (!sec) return;
-      var hosts = sec.querySelectorAll(':scope > .wrap, :scope > .col');
-      var host = hosts.length ? hosts[hosts.length - 1] : sec;
-      var wrap = document.createElement('div');
-      wrap.className = 'cont'; wrap.id = 'cont-' + id;
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'btn ghost';
-      b.innerHTML = esc(names[i + 1]) + ' ' + ICON.down;
-      b.addEventListener('click', function () {
-        reveal(i + 1);
-        var nxt = $(order[i + 1]);
-        scrollTo(nxt);
-        focusSoft(nxt && nxt.querySelector('h2'));
-      });
-      wrap.appendChild(b);
-      host.appendChild(wrap);
-    });
-    function jump(id) {
-      var at = order.indexOf(id);
-      if (at < 0) return;
-      reveal(at);
-      focusSoft($(id).querySelector('h2'));
-    }
-    window.addEventListener('hashchange', function () { jump((location.hash || '').slice(1)); });
-    reveal(shown);
-    /* arriving at a section by its link (the lab and the check link back to lesson.html#do and #check): start there */
-    if (hashAt >= 0) setTimeout(function () { var sec = $(order[hashAt]); if (sec) { scrollTo(sec); focusSoft(sec.querySelector('h2')); } }, 0);
-    return { reveal: reveal, jump: jump, all: function () { reveal(order.length - 1); }, index: function () { return shown; } };
-  }
-
   /* ======================================================================================================== */
   /* HOME                                                                                                      */
   /* ======================================================================================================== */
@@ -123,16 +69,9 @@
   }
 
   function home() {
-    var ORDER = ['track', 'who', 'formats', 'built', 'system', 'instructor', 'current', 'made'];
-    var NAMES = ['The track', 'Continue to Who it\'s for', 'Continue to Why each format', 'Continue to the built lesson', 'Continue to the sample system',
-                 'Continue to For the instructor', 'Continue to Keeping it current', 'Continue to How I made it'];
-    var S = sections(ORDER, NAMES, 'gqwn-home-shown');
-    all('.toc a').forEach(function (a) {
-      a.addEventListener('click', function () { var id = a.getAttribute('href').slice(1); S.jump(id); });
+    all('.toc a').forEach(function(a){
+      a.addEventListener('click',function(){focusSoft($(a.hash.slice(1)).querySelector('h2'));});
     });
-    var oa = $('openAll');
-    if (oa) oa.addEventListener('click', function () { S.all(); oa.hidden = true; var t = $('h-track'); scrollTo($('track')); focusSoft(t); });
-
     placeholders();
     if (!T) return;
 
@@ -168,7 +107,7 @@
         li.className = (m.status === 'built' ? 'built ' : '') + st;
         li.id = 'mod-' + m.n;
         var build = m.status === 'built'
-          ? '<span class="chip built">' + ICON.play + 'Built: play it</span>'
+          ? '<span class="chip built">' + ICON.play + 'Built</span>'
           : '<span class="chip planned">' + ICON.plan + 'Planned</span>';
         li.innerHTML =
           '<span class="node" aria-hidden="true">' + m.n + '</span>' +
@@ -178,19 +117,12 @@
             '<span class="chips">' + build + '<span class="chip ' + st + '">' + STATUS_ICON[st] + esc(T.statusWords[st]) + '</span></span>' +
             '<span class="why">' + esc(cap(why)) + '.</span>' +
             '<span class="open">Details' + ICON.chev + '</span>' +
-          '</button>' +
-          (m.status === 'built' ? '<a class="play-link" href="lesson.html">' + ICON.play + 'Play Module 2</a>' : '');
+          '</button>';
         rail.appendChild(li);
       });
       all('.mod-card', rail).forEach(function (b, i) {
         b.addEventListener('click', function () { toggle(T.modules[i].n); });
       });
-      var t = totals(persona);
-      var meta = $('trackMeta');
-      if (meta) meta.innerHTML = 'Showing the path for <b>' + esc(pName(persona).short) + '</b>: ' + esc(hm(t.total)) +
-        ' of required and recommended time. <a href="#who" id="changeWho">Choose another learner</a>';
-      var cw = $('changeWho');
-      if (cw) cw.addEventListener('click', function () { S.jump('who'); });
       if (openN) placePanel();
     }
 
@@ -208,15 +140,11 @@
         ['For the student', esc(m.student) + '.'],
         ['For the instructor', esc(m.instructor.replace(/\.$/, '')) + '.'],
         ['Sample system', esc(m.system) + '.'],
-        ['Keeping it current', esc(m.current)]
+        ['Keeping it current', esc(m.n===2?'Medium. Check both practice pictures when the Test client changes.':m.current)]
       ];
       panel.innerHTML =
         '<div class="ph-head"><div><h3 id="modPanelH" tabindex="-1">Module ' + m.n + ': ' + esc(m.title) + '</h3>' +
-        '<p>' + m.min + ' minutes · ' + (m.status === 'built' ? 'Built: play it' : 'Planned') + '</p></div>' +
-        '<button type="button" class="close-x" aria-label="Close the details for Module ' + m.n + '">' + ICON.x + '</button></div>' +
-        '<dl>' + rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>'; }).join('') + '</dl>' +
-        (m.status === 'built' ? '<div class="btns"><a class="btn sm" href="lesson.html">Play the lesson</a><a class="btn ghost sm" href="design.html">Read the design</a></div>' : '');
-      panel.querySelector('.close-x').addEventListener('click', function () { toggle(n, true); });
+        '</div></div><dl>' + rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>'; }).join('') + '</dl>';
     }
     function placePanel() {
       if (!openN) return;
@@ -276,8 +204,6 @@
       persona = e.target.value; setJ(SS, 'gqwn-persona', persona);
       drawTrack(); drawSum(true);
     });
-    var see = $('seeTrack');
-    if (see) see.addEventListener('click', function () { S.jump('track'); });
     drawTrack(); drawSum(false);
 
     /* the modality table */
@@ -287,7 +213,7 @@
     }).join('');
 
     releasePreview();
-    tour(S);
+    tour();
   }
 
   /* ---------- accessibility placeholders: shown as a neat "being tested" line until the session fills them in ---------- */
@@ -324,7 +250,7 @@
       return d.labels.some(function (k) { return changed.indexOf(k) >= 0; });
     });
     var R = T ? T.rates : { onScreen: 0, spoken: 10, pdf: 15, screenshot: 0, review: 60 };
-    var mins = tokens * R.onScreen + spoken.length * R.spoken + pdfs.length * R.pdf + 0 * R.screenshot + R.review;
+    var mins = tokens * R.onScreen + spoken.length * R.spoken + pdfs.length * R.pdf + R.review;
     return { changed: changed, onScreen: onScreen, tokens: tokens, spoken: spoken, pdfs: pdfs, rates: R, mins: mins };
   }
   function swapHtml(text) {
@@ -359,7 +285,7 @@
       }).join('');
     }
     if (!D) {
-      off.textContent = 'The lesson\'s script file (sim/lines.js) couldn\'t be read here, so the preview can\'t count anything.';
+      off.hidden=false; off.textContent = 'The lesson\'s script file (sim/lines.js) couldn\'t be read here, so the preview can\'t count anything.';
       sw.disabled = true; return;
     }
     var R = D.rates;
@@ -374,7 +300,7 @@
       row('On-screen lines that update by themselves', D.tokens, 'Nothing. They read the new names.', R.onScreen + ' minutes') +
       row('Spoken lines to record again', D.spoken.length + ', listed below', 'Record, level and check each clip.', each(R.spoken, D.spoken.length)) +
       row('PDFs to regenerate', D.pdfs.length, 'Rebuild from the same source and proofread.', each(R.pdf, D.pdfs.length)) +
-      row('Screenshots to retake', '0 <span class="muted">(the lesson has none)</span>', 'The practice is the live sample system.', '0 minutes') +
+      row('Practice pictures to retake', 2, 'Both show the Test client.', 'Outside this estimate') +
       row('Review by a subject expert', 1, 'One pass through the changed lesson.', R.review + ' minutes') +
       '</tbody></table>' +
       '<p class="total">Estimated effort for this module: about ' + esc(hm(D.mins)) + '.</p>' +
@@ -393,68 +319,64 @@
       var on = sw.getAttribute('aria-checked') !== 'true';
       sw.setAttribute('aria-checked', String(on));
       sw.querySelector('.st').textContent = on ? 'On' : 'Off';
-      box.hidden = !on; off.hidden = on;
+      box.hidden = !on; off.hidden = on || !off.textContent;
     });
     window.GQWN_IMPACT = D;
   }
 
-  /* ---------- the guided tour: five stops, starts once by itself, never steals focus or traps it ---------- */
-  function tour(S) {
+  function tour() {
     var STOPS = [
+      ['who', 'Who it\'s for', 'Choose a learner here and the track below re-draws for them.'],
       ['track', 'The track', 'This is the whole track. Module 2 is built. Select any card to see what I\'d build and why.'],
-      ['who', 'Who it\'s for', 'Choose a learner here and the track above re-draws for them.'],
       ['built', 'The built lesson', 'This is the module you can play. Each part has its own link if you\'re short on time.'],
       ['system', 'The sample system', 'The practice runs on a working model, and you can open it freely here.'],
-      ['current', 'Keeping it current', 'Turn on the release preview to see what a software update would cost in rework.']
+      ['current', 'Keeping it current', 'Use the switch to estimate the work for release 8.1.']
     ];
     var KEY = 'gqwn-tour';
     var at = -1, card = null, target = null;
     var btn = $('tourBtn'), live = $('tourLive');
-    var ORDER = ['track', 'who', 'formats', 'built', 'system', 'instructor', 'current', 'made'];
+    var toc=document.querySelector('.toc');
     function close(returnFocus) {
+      toc.hidden=false;
+      document.querySelector('.hero .btn').classList.remove('ghost');
       if (card) { var had = card.contains(document.activeElement); card.remove(); card = null; if ((had || returnFocus) && btn) btn.focus(); }
       if (target) { target.classList.remove('tour-target'); target = null; }
       at = -1;
       document.removeEventListener('keydown', onKey);
     }
-    function onKey(e) { if (e.key === 'Escape' && card) { close(card.contains(document.activeElement)); } }
+    function onKey(e) { if (e.key === 'Escape' && card) { close(true); } }
     function show(i, moveFocus, doScroll) {
       if (card) card.remove();
       if (target) target.classList.remove('tour-target');
       at = i;
       var s = STOPS[i], sec = $(s[0]);
-      S.reveal(ORDER.indexOf(s[0]));
+      toc.hidden=true;
+      document.querySelector('.hero .btn').classList.add('ghost');
       var h = sec.querySelector('h2');
       var after = h.closest('.sec-head') || h;
       card = document.createElement('aside');
       card.className = 'tour';
       card.setAttribute('aria-labelledby', 'tourStep');
-      card.innerHTML = '<p class="step" id="tourStep">Tour · ' + (i + 1) + ' of ' + STOPS.length + ' · ' + esc(s[1]) + '</p><p>' + esc(s[2]) + '</p>' +
+      card.innerHTML = '<p class="step" id="tourStep">Tour · ' + (i + 1) + ' of ' + STOPS.length + '</p><p>' + esc(s[2]) + '</p>' +
         '<div class="tb"><button type="button" class="skipt">Skip the tour</button><span class="sp"></span>' +
         (i > 0 ? '<button type="button" class="back">Back</button>' : '') +
         '<button type="button" class="go">' + (i === STOPS.length - 1 ? 'Done' : 'Next') + '</button></div>';
       after.parentNode.insertBefore(card, after.nextSibling);
       target = h; h.classList.add('tour-target');
+      card.querySelector('.skipt').hidden=i===STOPS.length-1;
       card.querySelector('.skipt').addEventListener('click', function () { close(true); });
       var bk = card.querySelector('.back'); if (bk) bk.addEventListener('click', function () { show(i - 1, true, true); });
       card.querySelector('.go').addEventListener('click', function () { if (i === STOPS.length - 1) close(true); else show(i + 1, true, true); });
-      if (doScroll) scrollTo(sec);
+      if (doScroll) scrollTo(card,'center');
       if (moveFocus) focusSoft(card.querySelector('.go'));
       document.addEventListener('keydown', onKey);
     }
     function start(userAsked) {
       if (LS) try { LS.setItem(KEY, 'seen'); } catch (e) { /* blocked */ }
       if (live) live.textContent = 'A five-stop tour of this page has started. Press Escape to close it.';
-      show(0, userAsked, userAsked || (window.scrollY < 120 && !touched));
+      show(0, userAsked, true);
     }
     if (btn) btn.addEventListener('click', function () { start(true); });
-    var touched = false;
-    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, function () { touched = true; }, { once: true, passive: true }); });
-    var qs = location.search || '';
-    var seen = LS ? LS.getItem(KEY) : 'seen';
-    if (!seen && !reduce && !location.hash && !/[?&](notour|qa)=1/.test(qs)) {
-      setTimeout(function () { if (at < 0) start(false); }, 1200);
-    }
     window.GQWN_TOUR = { start: start, close: close, at: function () { return at; } };
   }
 
@@ -469,10 +391,83 @@
     var KEY_DONE = 'gqwn-lesson-done', KEY_PRED = 'gqwn-predict';
     var done = getJ(LS, KEY_DONE, {}) || {};
     var answers = getJ(LS, KEY_PRED, {}) || {};
-    var S = sections(ORDER, NAMES, 'gqwn-lesson-shown', function (id) { if (id === 'watch') loadFilm(); if (id === 'take') drawRecap(); });
-    if (!$('watch').hidden) loadFilm();
-    all('.steps a').forEach(function (a) {
-      a.addEventListener('click', function () { S.jump(a.getAttribute('href').slice(1)); });
+    if (typeof done !== 'object' || Array.isArray(done)) done = {};
+    if (typeof answers !== 'object' || Array.isArray(answers)) answers = {};
+    var links = all('.steps a'), menu = $('stepMenu'), active, stage;
+    var narrow = matchMedia('(max-width: 1130px)');
+    var sco = document.documentElement.classList.contains('scorm');
+    function disclosure(open) {
+      menu.setAttribute('aria-expanded', String(open));
+      $('route').hidden = narrow.matches && !open;
+      $('main').inert = !!open || !!stage;
+      if (open) links.find(function(a) { return !a.inert; }).focus({preventScroll:true});
+    }
+    menu.onclick = function () { disclosure($('route').hidden); };
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+        disclosure(false); menu.focus({preventScroll:true});
+      }
+    });
+    document.addEventListener('click', function(e) { if (!e.target.closest('.steps')) disclosure(false); });
+    document.addEventListener('focusin', function(e) { if (!e.target.closest('.steps')) disclosure(false); });
+    function marker() {
+      if (!active || narrow.matches) return;
+      var a = links[ORDER.indexOf(active)];
+      $('marker').style.width = a.offsetWidth+'px';
+      $('marker').style.transform = 'translateX('+a.offsetLeft+'px)';
+    }
+    narrow.addEventListener('change', function(){disclosure(false); marker();});
+    window.addEventListener('resize',marker);
+    if (document.fonts) document.fonts.ready.then(marker);
+    function pauseFrame(f) {
+      if (!f || !f.contentWindow || !f.hasAttribute('src')) return;
+      f.contentWindow.postMessage({type:'gqwn-pause'},'*');
+      try { all('iframe',f.contentDocument).forEach(pauseFrame); } catch(e) { /* different origin */ }
+    }
+    function openStep(n, push, initial) {
+      var id = ORDER[n];
+      if (!id) return;
+      if (stage) closeStage(stage);
+      if (active==='watch' && id!=='watch') {
+        pauseFrame($('filmFrame'));
+        $('transcript').open=false;
+      }
+      if (push && active !== id) history.pushState({},'', '#'+id);
+      if (active && id!==active) $(active).querySelector('.preview')?.classList.add('viewed');
+      active=id;
+      disclosure(false);
+      ORDER.forEach(function(k,i){
+        $(k).hidden = k !== id;
+        links[i].inert = k === id;
+        if (k===id) links[i].setAttribute('aria-current','step');
+        else links[i].removeAttribute('aria-current');
+      });
+      var current=links[n];
+      menu.textContent = 'Step '+(n+1)+' of 6 · '+current.childNodes[1].textContent;
+      marker();
+      if (id==='watch') loadFilm();
+      if (id==='take') drawRecap();
+      document.querySelector('.homeward').inert = id==='take';
+      if (id==='before') drawPred();
+      if (!initial || location.hash) {
+        $('h-'+id).focus({preventScroll:true});
+        window.scrollTo({top:0,behavior:reduce?'instant':'smooth'});
+      }
+      setJ(SS,'gqwn-lesson-shown',n);
+      done.place = id;
+      saveDone();
+    }
+    if ('scrollRestoration' in history) history.scrollRestoration='manual';
+    links.forEach(function(a,i){
+      a.onclick=function(e) { e.preventDefault();openStep(i,true); };
+    });
+    window.addEventListener('popstate',function(){
+      var n = ORDER.indexOf(location.hash.slice(1));
+      openStep(n<0?0:n,false);
+    });
+    window.addEventListener('hashchange',function(){
+      var n=ORDER.indexOf(location.hash.slice(1));
+      if (n>=0 && active!==ORDER[n]) openStep(n,false);
     });
 
     /* titles from the script, so the wording lives in one place */
@@ -481,59 +476,36 @@
       if (typeof v === 'string') el.textContent = resolve(v);
     });
 
-    /* people from the script */
-    var P = LN && LN.PEOPLE;
-    all('[data-person]').forEach(function (el) {
-      var p = P && P[el.getAttribute('data-person')];
-      if (!p) return;
-      var b = el.querySelector('b'), r = el.querySelector('.r');
-      if (b) b.textContent = p.name;
-      if (r) r.textContent = p.role;
-    });
-
-    /* ---------- before you start: one statement at a time, Agree or Disagree, no feedback yet ---------- */
-    var PR = LN && LN.PREDICT;
-    var pi = 0;
+    var PR = LN.PREDICT;
+    var pi = PR.items.findIndex(function(it){return !['agree','disagree'].includes(answers[it.id]);});
+    if (pi < 0) pi = PR.items.length-1;
+    $('predLead').textContent=PR.lead;
     function drawPred() {
-      var box = $('pred');
-      if (!box || !PR) return;
-      var it = PR.items[pi], a = answers[it.id];
-      box.innerHTML =
-        '<div class="pred-card"><p class="count">Statement ' + (pi + 1) + ' of ' + PR.items.length + '</p>' +
-        '<p class="stmt" id="stmt">' + esc(it.text) + '</p>' +
-        '<div class="choice" role="group" aria-labelledby="stmt">' +
-          '<button type="button" data-a="agree" aria-pressed="' + (a === 'agree') + '">' + esc(PR.agree) + '</button>' +
-          '<button type="button" data-a="disagree" aria-pressed="' + (a === 'disagree') + '">' + esc(PR.disagree) + '</button></div></div>' +
-        '<div class="pred-nav"><button type="button" class="btn ghost sm" id="pPrev"' + (pi === 0 ? ' disabled' : '') + '>Previous</button>' +
-        '<button type="button" class="btn ghost sm" id="pNext"' + (pi === PR.items.length - 1 ? ' disabled' : '') + '>Next statement</button>' +
-        '<span class="count2">' + Object.keys(answers).filter(function (k) { return PR.items.some(function (x) { return x.id === k; }); }).length + ' of ' + PR.items.length + ' answered</span></div>';
-      all('[data-a]', box).forEach(function (b) {
-        b.addEventListener('click', function () {
-          answers[it.id] = b.getAttribute('data-a');
-          setJ(LS, KEY_PRED, answers); toLMS();
-          var n = PR.items.filter(function (x) { return answers[x.id]; }).length;
-          $('predSaved').textContent = n === PR.items.length
-            ? 'All three saved. You\'ll see them again at the end, in Take it with you.'
-            : 'Saved. ' + n + ' of ' + PR.items.length + ' answered.';
-          if (n === PR.items.length) { done.before = true; saveDone(); }
-          var keep = pi;
-          drawPred();
-          var same = $('pred').querySelector('[data-a="' + answers[it.id] + '"]');
-          if (pi === keep && same) same.focus();
-        });
+      var item=PR.items[pi], choice=answers[item.id];
+      $('pred').querySelector('.count').textContent='Statement '+(pi+1)+' of '+PR.items.length;
+      $('stmt').textContent=item.text;
+      all('[data-a]').forEach(function(b) {
+        b.setAttribute('aria-pressed',String(b.dataset.a===choice));
+        b.onclick=function() {
+          answers[item.id]=b.dataset.a;
+          setJ(LS,KEY_PRED,answers);
+          done.before=PR.items.every(function(it){return !!answers[it.id];});
+          drawPred(); saveDone();
+        };
       });
-      $('pPrev').addEventListener('click', function () { if (pi > 0) { pi--; drawPred(); var b = $('pPrev'); if (b.disabled) $('pNext').focus(); else b.focus(); } });
-      $('pNext').addEventListener('click', function () { if (pi < PR.items.length - 1) { pi++; drawPred(); var b = $('pNext'); if (b.disabled) $('pPrev').focus(); else b.focus(); } });
+      $('pNext').hidden=!['agree','disagree'].includes(choice);
+      $('pNext').textContent=pi===PR.items.length-1?NAMES[1]:'Next statement';
     }
-    if (PR) {
-      var t = $('predTitle'); if (t) t.textContent = PR.title;
-      var l = $('predLead'); if (l) l.textContent = PR.lead;
-      var firstOpen = PR.items.findIndex ? PR.items.findIndex(function (x) { return !answers[x.id]; }) : 0;
-      pi = firstOpen < 0 ? 0 : firstOpen;
-      drawPred();
-    }
+    $('pNext').onclick=function(){
+      if (pi===PR.items.length-1) { openStep(1,true); return; }
+      pi++; drawPred(); $('stmt').focus({preventScroll:true});
+    };
 
     /* ---------- the film, and its transcript built from the same script ---------- */
+    function playStyle(){
+      var doc=$('filmFrame').contentDocument;
+      if(doc) doc.documentElement.classList.toggle('watched',!!done.watch);
+    }
     function loadFilm() { var f = $('filmFrame'); if (f && !f.getAttribute('src')) f.setAttribute('src', f.getAttribute('data-src')); }
     var tr = $('transcriptBody');
     if (tr && LN && LN.WATCH && LN.FILM) {
@@ -544,26 +516,63 @@
       }).join('');
     }
 
-    /* ---------- the practice launchers: a large in-page frame on wide screens, the same tab below 900 px ---------- */
-    var wide = window.matchMedia('(min-width: 900px)');
-    var SCO = !!(window.GQWN_SCORM && window.GQWN_SCORM.active);
-    if (SCO) all('a[href^="sim/"]').forEach(function (a) { a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener'); });
-    all('[data-launch]').forEach(function (b) {
-      var k = b.getAttribute('data-launch');
-      b.addEventListener('click', function () {
-        var src = b.getAttribute('data-src');
-        /* inside an LMS the page must not navigate away (that would end the session), so the frame is used at every width */
-        if (!wide.matches && !SCO) { location.href = src; return; }
-        var st = $('stage-' + k), f = st && st.querySelector('iframe');
-        if (!st || !f) { location.href = src; return; }
-        st.hidden = false;
-        if (!f.getAttribute('src')) f.setAttribute('src', src);
-        scrollTo(st);
-        setTimeout(function () { try { f.focus(); } catch (e) { /* frame not ready */ } }, reduce ? 50 : 500);
-      });
+    $('filmFrame').addEventListener('load',function(){
+      playStyle();
+      var film=this.contentDocument;
+      if (!film || !tr) return;
+      var pictures=all('#tBody p.desc',film);
+      var paragraphs=all('p:not(.desc)',tr);
+      if (pictures.length!==paragraphs.length) return;
+      all('.desc',tr).forEach(function(p){p.remove();});
+      paragraphs.forEach(function(p,i){ p.after(pictures[i].cloneNode(true)); });
     });
-    all('[data-close]').forEach(function (b) {
-      b.addEventListener('click', function () { closeStage(b.getAttribute('data-close')); });
+    $('transcript').ontoggle=function(){
+      if (!this.open) return;
+      pauseFrame($('filmFrame'));
+      done.watch=true; saveDone();
+    };
+    function start(k,btn) {
+      var st=$('stage-'+k), f=$('frame-'+k);
+      stage=k; st.hidden=false;
+      st.showModal();
+      $('main').inert=true;
+      document.documentElement.classList.add('in-stage');
+      if (!f.hasAttribute('src') || (k!=='check' && st.dataset.complete)) {
+        f.src=btn.dataset.src;
+        delete st.dataset.complete;
+      } else if (k==='check') {
+        f.contentDocument?.querySelector('#rAgain')?.click();
+      }
+      st.querySelector('[data-close]').focus({preventScroll:true});
+    }
+    all('[data-launch]').forEach(function(btn){
+      var k=btn.dataset.launch, st=$('stage-'+k), f=$('frame-'+k);
+      btn.onclick=function(){ start(k,btn); };
+      st.querySelector('[data-close]').onclick=function(){ closeStage(k); };
+      st.oncancel=function(e){e.preventDefault();closeStage(k);};
+      var expand=st.querySelector('.expand');
+      expand.hidden=!document.fullscreenEnabled;
+      expand.onclick=function(){
+        var p=document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+        p.catch(function(){expand.hidden=true;});
+      };
+      document.addEventListener('fullscreenchange',function(){
+        expand.textContent=document.fullscreenElement?'Exit full screen':'Full screen';
+      });
+      f.addEventListener('load',function(){
+        var doc=f.contentDocument;
+        if (!doc || !f.hasAttribute('src')) return;
+        var css=doc.createElement('style');
+        css.textContent='#rBack,#eBack {display:none !important}';
+        doc.head.appendChild(css);
+        if (k==='check' && stage===k && done.check) doc.getElementById('rAgain')?.click();
+        doc.addEventListener('keydown',function(e){
+          if (e.key==='Escape' && !e.defaultPrevented && stage===k &&
+              !doc.querySelector('[role=dialog]:not([hidden]):not([inert]):not([hidden] *),dialog[open],[aria-expanded=true]:not([role=treeitem])')) {
+            e.preventDefault(); closeStage(k);
+          }
+        });
+      });
     });
 
     /* ---------- messages from the film, the lab and the check (only from this page's own frames) ---------- */
@@ -575,51 +584,43 @@
     }
     /* close a practice frame and put focus back on the button that opened it */
     function closeStage(k) {
-      var st = $('stage-' + k);
-      if (st) st.hidden = true;
-      var open = document.querySelector('[data-launch="' + k + '"]');
-      if (open) { scrollTo(open.closest('section'), 'start'); focusSoft(open); }
+      if (stage!==k) return;
+      var st=$('stage-'+k);
+      stage=null; pauseFrame($('frame-'+k));
+      if (document.fullscreenElement===document.documentElement) document.exitFullscreen().catch(function(){});
+      $('main').inert=false;
+      st.close(); st.hidden=true;
+      document.documentElement.classList.remove('in-stage');
+      document.querySelector('[data-launch="'+k+'"]').focus({preventScroll:true});
     }
-    /* move on to a section: open it, scroll to it, focus its heading */
-    function goTo(id) {
-      var at = ORDER.indexOf(id);
-      if (at < 0) return;
-      S.reveal(at);
-      var sec = $(id);
-      scrollTo(sec);
-      focusSoft(sec && sec.querySelector('h2'));
-    }
+    function goTo(id) { openStep(ORDER.indexOf(id),true); }
     window.addEventListener('message', function (e) {
       var d = e.data;
       if (!d || typeof d !== 'object' || typeof d.type !== 'string' || d.type.indexOf('gqwn-') !== 0) return;
       var who = fromFrame(e.source);
       if (!who) return;
-      /* on a phone the film says how tall it is, so its frame has no empty space under the controls */
-      if (d.type === 'gqwn-film-size' && who === 'watch') {
-        var ff = $('filmFrame'), box = ff && ff.parentNode, h = Math.round(Number(d.h) || 0);
-        if (box) { if (h > 0 && h < 2000) { box.style.height = h + 'px'; box.classList.add('fit'); } else { box.style.height = ''; box.classList.remove('fit'); } }
-        return;
-      }
-      if (d.type === 'gqwn-film-done') {
+      if (d.type === 'gqwn-film-size') return;
+      if (who!=='watch' && stage!==who) return;
+      if (d.type === 'gqwn-film-done' && who==='watch') {
         done.watch = true; saveDone();
         if (d.action === 'next' && who === 'watch') goTo('try');
         return;
       }
-      if (d.type === 'gqwn-check-done') { done.check = { points: Number(d.points) || 0, passed: !!d.passed }; saveDone(); return; }
+      if (d.type === 'gqwn-check-done' && who==='check') { done.check = { points: Number(d.points) || 0, passed: !!d.passed }; saveDone(); return; }
       if (d.type === 'gqwn-lab-done' && (d.mode === 'try' || d.mode === 'do') && d.mode === who) {
         var r = { score: Number(d.score) || 0, passed: !!d.passed };
         if (d.mode === 'try') r.of = 3;
-        done[d.mode] = r; saveDone(); return;
+        $('stage-'+who).dataset.complete='1'; done[d.mode] = r; saveDone(); return;
       }
       /* the lab's "next" on its finished screen: close the frame and carry on to the next section */
       if (d.type === 'gqwn-lab-next' && (who === 'try' || who === 'do')) {
-        var st = $('stage-' + who); if (st) st.hidden = true;
+        closeStage(who);
         goTo(who === 'try' ? 'do' : 'check');
         return;
       }
-      if (d.type === 'gqwn-close' || d.type === 'gqwn-lab-close' || d.type === 'gqwn-lab-back') { if (who !== 'watch') closeStage(who); return; }
+      if (d.type === 'gqwn-check-back' || d.type === 'gqwn-close' || d.type === 'gqwn-lab-close' || d.type === 'gqwn-lab-back') { if (who !== 'watch') closeStage(who); return; }
     });
-    /* merge with what the film, lab or check saved in the meantime (a phone opens them in this tab), then redraw */
+    /* Keep attempts that the practice stored while the dialog was open. */
     function saveDone() {
       var cur = getJ(LS, KEY_DONE, {}) || {};
       Object.keys(done).forEach(function (k) { if (k !== 'attempts') cur[k] = done[k]; });
@@ -631,56 +632,54 @@
     window.addEventListener('pageshow', function (e) { if (e.persisted) reloadDone(); });
     window.addEventListener('storage', function (e) { if (e.key === KEY_DONE) reloadDone(); });
     document.addEventListener('visibilitychange', function () { if (!document.hidden) reloadDone(); });
-    var STATUS = {
-      before: function () { return 'Your three answers are saved.'; },
-      watch: function () { return 'Film finished. Carry on when you\'re ready.'; },
-      'try': function () { var r = done['try']; return 'Coached practice finished.' + (r && typeof r === 'object' && r.of ? ' You verified ' + r.score + ' of ' + r.of + ' tags against the panel.' : ''); },
-      'do': function () { var r = done['do']; return 'Capper 3 finished.' + (r && typeof r === 'object' ? ' Your score: ' + r.score + ' out of 100. ' + (r.passed ? 'Passed.' : 'Not yet passed. You can run it again.') : ''); },
-      check: function () { var c = done.check; return 'Module check submitted: ' + c.points + ' of 10. ' + (c.passed ? 'Passed.' : 'Not yet passed. You can take it again.'); }
-    };
+    function result(k,r) {
+      if(k==='watch') return 'Film finished.';
+      if(k==='try') return 'Done. You connected Filler 3 with Marisol.';
+      if(k==='do') return (r.passed?'Passed. ':'Not yet. ')+'Capper 3 finished. Your score: '+r.score+' out of 100.'+(r.passed?'':' You can run it again.');
+      return 'Module check submitted: '+r.points+' of 10. '+(r.passed?'Passed.':'Not yet passed. You can take it again.');
+    }
     function drawDone() {
-      ['before', 'watch', 'try', 'do', 'check'].forEach(function (k) {
-        var on = !!done[k];
-        var a = document.querySelector('.steps a[href="#' + k + '"]');
-        if (a) {
-          a.classList.toggle('ok', on);
-          var sr = a.querySelector('.sr'); if (!sr) { sr = document.createElement('span'); sr.className = 'sr'; a.appendChild(sr); }
-          sr.textContent = on ? ' (done)' : '';
+      ORDER.slice(0,-1).forEach(function(k,i) {
+        var r=done[k], a=links[i];
+        if (a.classList.contains('ok')!==!!r) {
+          a.classList.toggle('ok',!!r);
+          a.querySelector('b').innerHTML=r?ICON.check+'<span class="sr">Done</span>':String(i+1);
         }
-        var chip = $('done-' + k); if (chip) chip.hidden = !on;
-        var st = $('st-' + k); if (st) { var txt = on ? STATUS[k]() : ''; if (st.textContent !== txt) { st.textContent = txt; st.className = 'status' + (on ? ' ok' : ''); } }
+        if (!i) return;
+        var onward=$('cont-'+k), st=$('st-'+k);
+        onward.hidden=!r;
+        onward.textContent=NAMES[i+1];
+        onward.onclick=function(){openStep(i+1,true);};
+        if (r && st.textContent!==result(k,r)) st.textContent=result(k,r);
+        if (k==='watch') { playStyle(); return; }
+        var retry=k==='do' && r && !r.passed;
+        var launch=$(k).querySelector('[data-launch]');
+        $(k).querySelector('.receipt').hidden=!r;
+        $(k).querySelector('.intro').hidden=!!r;
+        if (r) launch.textContent=['','','Do it again','Try Capper 3 again','Take the check again'][i];
+        launch.className=(r && !retry)?'plain':'btn';
+        onward.className=retry?'plain':'btn';
+        var first=r && !retry?onward:launch;
+        if (first.parentNode.firstElementChild!==first) first.parentNode.prepend(first);
       });
     }
-    drawDone(); toLMS();
-
-    /* ---------- take it with you: the predictions again ---------- */
     function drawRecap() {
-      var box = $('recap');
-      if (!box || !PR) return;
-      box.innerHTML = PR.items.map(function (it) {
-        var a = answers[it.id];
-        var said = a ? (a === 'agree' ? PR.agree : PR.disagree) : 'Not answered';
-        var verdict = it.truth
-          ? '<span class="verdict">' + ICON.check + 'It\'s true.</span> '
-          : '<span class="verdict">' + ICON.cross + 'It isn\'t true.</span> ';
-        return '<li><p class="stmt">' + esc(it.text) + '</p><dl><dt>' + esc(PR.youSaid) + '</dt><dd>' + esc(said) + '</dd>' +
-          '<dt>' + esc(PR.lessonShowed) + '</dt><dd>' + verdict + esc(it.after) + '</dd></dl></li>';
+      $('recapIntro').hidden=!PR.items.some(function(it){return answers[it.id];});
+      $('recap').innerHTML=PR.items.map(function(it,i){
+        var a=answers[it.id], said=a?PR.youSaid+' “'+(a==='agree'?PR.agree:PR.disagree)+'” · ':'';
+        var right=a && (a==='agree')===it.truth;
+        var verdict=it.truth?"It's true.":"It's false.";
+        return '<li style="--row:'+i+'"><p class="stmt">'+esc(it.text)+'</p><p class="answer">'+
+          (right?ICON.check+'<span class="sr">Correct. </span>':'')+esc(said+verdict)+'</p><p>'+esc(it.after)+'</p></li>';
       }).join('');
     }
-    if (!$('take').hidden) drawRecap();
-
-    /* the step bar shows where you are */
-    var links = all('.steps a');
-    if ('IntersectionObserver' in window) {
-      var so = new IntersectionObserver(function (es) {
-        es.forEach(function (e) {
-          if (!e.isIntersecting) return;
-          links.forEach(function (a) { if (a.getAttribute('href') === '#' + e.target.id) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current'); });
-        });
-      }, { rootMargin: '-35% 0px -60% 0px' });
-      ORDER.forEach(function (id) { var s = $(id); if (s) so.observe(s); });
-    }
-    window.GQWN_LESSON = { done: function () { return done; }, answers: function () { return answers; }, reveal: S.reveal };
+    var resume=ORDER.indexOf(location.hash.slice(1));
+    if (resume<0) resume=ORDER.indexOf(done.place);
+    if (resume<0 && !sco) resume=getJ(SS,'gqwn-lesson-shown',0);
+    if (!(Number.isInteger(resume) && ORDER[resume])) resume=0;
+    if (!location.hash) history.replaceState({},'','#'+ORDER[resume]);
+    openStep(resume,false,true);
+    window.GQWN_LESSON={done:function(){return done;},answers:function(){return answers;},reveal:function(n){openStep(n,true);}};
   }
 
   /* ======================================================================================================== */

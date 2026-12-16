@@ -17,7 +17,7 @@
 <a class="skiplink" href="#main">Skip to the design</a>
 <header class="site-head">
   <div class="wrap">
-    <a class="brand" href="index.html"><span class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-5 4 4 7-8"/><circle cx="20" cy="8" r="1.2"/></svg></span>Good quality, wrong number</a>
+    <span class="brand"><span class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-5 4 4 7-8"/><circle cx="20" cy="8" r="1.2"/></svg></span>Good quality, wrong number</span>
     <nav class="nav" aria-label="Sample pages">
       <ul>
         <li><a href="index.html">Home</a></li>
@@ -96,7 +96,6 @@
 <section class="sec" id="objectives" aria-labelledby="h-objectives">
   <div class="wrap">
     <div class="sec-head" style="max-width:none">
-      <p class="kick">Objectives</p>
       <h2 id="h-objectives">Objectives, and where each is taught, practised and scored</h2>
       <p class="outbox"><b>Terminal objective</b>Given a machine's register map, the site's network sheet and sight of the machine's panel, the learner connects the machine to the connectivity server and hands over only tags that read Good and match the panel, for every value on the plant's request.</p>
     </div>
@@ -105,12 +104,12 @@
       <thead><tr><th scope="col">Enabling objective</th><th scope="col">Taught</th><th scope="col">Practised</th><th scope="col">Scored</th></tr></thead>
       <tbody>
         <tr><th scope="row"><b>EO1.</b> Identify the parts of the path a value takes: what a channel, a device and a tag each stand for.</th><td data-label="Taught">Watch, "How a number gets to the board"</td><td data-label="Practised">Try it, steps 1 to 3</td><td data-label="Scored">Module check, question 1</td></tr>
-        <tr><th scope="row"><b>EO2.</b> Turn one row of a register map into an address and a data type, including maps that list offsets from 0.</th><td data-label="Taught">Watch, the register map beat</td><td data-label="Practised">Try it, the three tags</td><td data-label="Scored">On your own, all four tags. Module check, question 3</td></tr>
+        <tr><th scope="row"><b>EO2.</b> Turn one row of a register map into an address and a data type, including maps that list offsets from 0.</th><td data-label="Taught">Watch covers register numbers. Capper 3 introduces offsets on its map.</td><td data-label="Practised">Try it uses register numbers. On your own uses offsets.</td><td data-label="Scored">On your own, all four tags. Module check, question 3</td></tr>
         <tr><th scope="row"><b>EO3.</b> Connect a device from the site sheet's IP address, port and unit ID.</th><td data-label="Taught">Try it, step 2</td><td data-label="Practised">On your own</td><td data-label="Scored">On your own (Capper 3 has a unit ID that isn't the default)</td></tr>
-        <tr><th scope="row"><b>EO4.</b> Choose the measured value when a map lists a setpoint beside it.</th><td data-label="Taught">Watch, the Line 1 story</td><td data-label="Practised">Try it, the second question</td><td data-label="Scored">Module check, the hands-on task (its rows are scored for EO4, EO7)</td></tr>
+        <tr><th scope="row"><b>EO4.</b> Choose the measured value when a map lists a setpoint beside it.</th><td data-label="Taught">Watch, the Line 1 story</td><td data-label="Practised">Try it, the second question</td><td data-label="Scored">The task tests this choice as part of EO7.</td></tr>
         <tr><th scope="row"><b>EO5.</b> Identify what Good quality does and doesn't tell you.</th><td data-label="Taught">Watch, "What Good does and doesn't mean"</td><td data-label="Practised">Try it, the first question</td><td data-label="Scored">Module check, question 2</td></tr>
         <tr><th scope="row"><b>EO6.</b> Tell a connection fault from an address fault by the pattern of Bad tags and the event log.</th><td data-label="Taught">Try it, the tag that is meant to fail</td><td data-label="Practised">On your own</td><td data-label="Scored">Module check, questions 4 and 5</td></tr>
-        <tr><th scope="row"><b>EO7.</b> Find and fix a tag that reads Good with the wrong value: word order, data type or the wrong register.</th><td data-label="Taught">Watch, the two registers beat</td><td data-label="Practised">Try it, the fill temperature</td><td data-label="Scored">On your own. Module check, the hands-on task (its rows are scored for EO4, EO7)</td></tr>
+        <tr><th scope="row"><b>EO7.</b> Find and fix a tag that reads Good with the wrong value: word order, data type or the wrong register.</th><td data-label="Taught">Watch, the two registers beat</td><td data-label="Practised">Try it, the fill temperature</td><td data-label="Scored">On your own and the module check task. The task has one score for EO7.</td></tr>
         <tr><th scope="row"><b>EO8.</b> Hand over only what has been compared with the machine, and say plainly what is still to come.</th><td data-label="Taught">Try it, the hand-over note</td><td data-label="Practised">On your own, Owen's message</td><td data-label="Scored">On your own, the pass rule. Module check, question 6</td></tr>
       </tbody>
     </table>
@@ -145,7 +144,6 @@
 <section class="sec" id="assessment" aria-labelledby="h-assessment">
   <div class="wrap">
     <div class="sec-head">
-      <p class="kick">Assessment</p>
       <h2 id="h-assessment">The assessment</h2>
       <p>The lab is scored on what the learner hands over, not on which buttons they pressed. A tag earns full points only if it was right the first time the learner marked it verified, and half if they fixed it and verified it again. There's also a rule that points can't buy back: nothing wrong goes to Owen.</p>
       <p>The second machine adds two things the coached practice didn't cover: a map that lists offsets from 0, and a coil. The map explains both. Its unit ID is 3, so anyone who leaves the default meets a connection fault and has to read the log.</p>
@@ -157,7 +155,7 @@
       <tbody>
         <tr><th scope="row">How a value travels</th><td data-label="Questions">2 questions</td><td data-label="Points" class="num">2</td></tr>
         <tr><th scope="row">From a register map to a tag</th><td data-label="Questions">1 question</td><td data-label="Points" class="num">1</td></tr>
-        <tr><th scope="row">Verify and diagnose</th><td data-label="Questions">3 questions and the hands-on task (EO4, EO7)</td><td data-label="Points" class="num">7</td></tr>
+        <tr><th scope="row">Verify and diagnose</th><td data-label="Questions">3 questions and the hands-on task (task score under EO7)</td><td data-label="Points" class="num">7</td></tr>
       </tbody>
     </table>
     <p class="tbl-note">Pass mark 8 of 10. That's my first guess. For a real exam I'd set it with subject experts, question by question.</p>
@@ -194,7 +192,7 @@
         <tr><th scope="row">3. Sample system, 3 weeks, alongside phase 4</th><td data-label="What happens">The simulated line and its machines, checked for technical accuracy.</td><td data-label="Who I need">Engineering</td><td data-label="Review point">An engineer confirms that the model behaves like the product.</td></tr>
         <tr><th scope="row">4. Modules, 8 weeks</th><td data-label="What happens">Built in the order 2, 1, 5, 3, 4, each with an expert review and a pilot with five partner engineers.</td><td data-label="Who I need">Experts for each module, services for pilot learners</td><td data-label="Review point">Pilot results reviewed before each module is released.</td></tr>
         <tr><th scope="row">5. Exam, 3 weeks</th><td data-label="What happens">An item-writing workshop with experts, a pilot, then the pass mark.</td><td data-label="Who I need">Experts, the curriculum leader</td><td data-label="Review point">Item statistics reviewed, and weak items rewritten or dropped.</td></tr>
-        <tr><th scope="row">6. Launch and review</th><td data-label="What happens">The catalogue page and the partner announcement. A review at 90 days.</td><td data-label="Who I need">Marketing, the partner team</td><td data-label="Review point">The measures on the <a href="plan.html">plan page</a>, reported to stakeholders.</td></tr>
+        <tr><th scope="row">6. Launch and review</th><td data-label="What happens">The catalogue page and the partner announcement. A review at 90 days.</td><td data-label="Who I need">Marketing, the partner team</td><td data-label="Review point">The measures on the plan page, reported to stakeholders.</td></tr>
       </tbody>
     </table>
     <h3 class="gap-top">Effort per module</h3>
@@ -211,6 +209,7 @@
 <footer class="foot">
   <div class="wrap">
     <p>Concept sample with fictional data. Not affiliated with Velotic or Cielo.</p>
+    <p>The people shown are fictional, and their pictures are AI-generated.</p>
     <p>Designed and written by Zulqar Nayen.</p>
   </div>
 </footer>
@@ -218,3 +217,4 @@
 <script src="assets/site.js"></script>
 </body>
 </html>
+

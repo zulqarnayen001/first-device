@@ -282,3 +282,69 @@ h2 { margin: 30px 0 12px; font: 600 23px/1.3 var(--serif); }
 .tovc .btns { margin: 10px 0 0; }
 .restart-note { margin: 0 0 14px; padding: 10px 14px; border-left: 4px solid var(--amberf); background: #FFF8EA; }
 .tk.misverified .tsx { color: var(--ink2); }
+
+.xbar { border-top: 0; box-shadow: none; }
+.xbar .xin { min-height: 48px; }
+.xbar .xh { font: 600 19px var(--font); margin: 0; }
+.hbtn, .flagb, .flagb[aria-pressed=true], .lnk { display: inline-flex; justify-content: center; align-items: center; gap: 6px; background: transparent; color: var(--ink); border: 0; border-radius: 4px; padding: 0 2px; text-decoration: underline; text-underline-offset: 4px; font-size: 17px; }
+.lnk svg { width: 20px; height: 20px; fill: currentColor; }
+.hbtn { float: right; margin: -8px 0 8px 12px; }
+.hbtn svg { fill: var(--ink2); }
+.flagb[aria-pressed=true] { color: var(--amber); }
+.eyebrow { color: var(--ink2); min-height: 32px; display: flex; align-items: center; }
+.card { display: flow-root; }
+.opts { clear: both; }
+.opt label, .opt input:checked + label { padding: 10px 14px; border-width: 2px; min-height: 52px; }
+.opt label { border-color: #8a8172; }
+.opt input:checked + label .ol { background: white; color: var(--ink); box-shadow: none; position: relative; }
+.opt input:checked + label .ol::before { content: "✓"; font-size: 18px; position:absolute; inset:0; display:grid; place-items:center; border-radius:50%; background:white; }
+.opt label:hover { border-color: var(--amber); }
+.qbar { margin-top: 16px; padding-top: 12px; }
+#qNext { min-height: 48px; }
+.btns.end { border: 0; margin: 16px 0; padding: 0; }
+#points { font-variant-numeric: tabular-nums; }
+label[for=reviewItem] { display:block; padding: 0; margin: 16px 0 8px; background: transparent; border: 0; font-weight: 600; }
+#reviewItem { font: 18px/1.4 var(--font); border: 1px solid #8a8172; border-radius: 10px; width:100%; color: var(--ink); overflow-y:auto; }
+#reviewItem option { padding: 10px 12px; border-bottom: 1px solid var(--rule); white-space: normal; }
+#reviewItem option:checked { background: var(--selbg); color: var(--ink); }
+.hdlg { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr); }
+.hbox { width: min(640px,100%); min-width: 0; max-height: 100%; overflow: auto; padding-top: 0; }
+.hh { flex-wrap: wrap; position: sticky; top: 0; background: white; padding: 16px 0 12px; border-bottom: 1px solid var(--rule); }
+.bp { table-layout: fixed; overflow-wrap: anywhere; }
+.tovc { position:absolute; inset:0; overflow:auto; z-index: 1; padding: 24px; display: grid; justify-content:center; align-content: safe center; gap: 12px; }
+.tovc[hidden] { display:none; }
+.tovh .sec { flex-shrink: 0; }
+@media(min-width:721px) {
+ main { padding:20px 0; }
+ .card { padding:24px 28px; }
+ .opts legend h1 { font-size:24px; }
+}
+@media(max-width:720px) {
+ .hbtn { width:44px; height:44px; margin:-6px -6px 4px 6px; }
+ .hbtn span { position:absolute; clip-path: inset(50%); width:1px; height:1px; overflow:hidden; }
+ .flagb { flex: 0 1 auto; }
+ .card { padding:16px; }
+ .opts legend h1 { font-size:21px; }
+ .opt label, .opt input:checked + label { padding:10px; gap:10px; }
+ .hdlg { padding:10px; }
+ .hbox { padding-inline:16px; }
+ .hh h2 { font-size:21px; }
+ #hClose { padding:0 12px; }
+ .bp th, .bp td { padding:8px 4px; font-size:16px; }
+ #reviewItem { font-size:16px; }
+ #reviewItem option { padding:10px 6px; }
+ .tovh { padding:6px 10px; }
+ .tovh .sec { padding:0 8px; }
+ .ts .eyebrow { flex-wrap:wrap; }
+ .ri, .tk, .exh { overflow-wrap:anywhere; min-width:0; }
+ .stbl td,.dtbl td { grid-template-columns: minmax(0, 38%) minmax(0,1fr); }
+}
+
+@media(max-width:450px) {
+ .stbl td.msg { grid-template-columns:minmax(0,1fr); gap:2px; }
+ .stbl, .stbl tbody, .dtbl, .dtbl tbody { display:block; }
+ .stbl tr, .dtbl tr { padding-inline:10px; }
+ .ri .stbl td, .ri .dtbl td { grid-template-columns:minmax(0,1fr); gap:2px; }
+ .ri .exh { margin-inline:0; }
+ .ri .exh figcaption, .exh figcaption { flex-wrap:wrap; gap:6px; }
+}

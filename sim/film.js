@@ -11,19 +11,7 @@
 (function () {
   'use strict';
 
-  /* ================= 1. Overlay anchors and camera moves: tune these once the pictures arrive =================
-     Values are % of the 16:9 picture. x, y: the overlay's top-left corner; w: its width.
-     Keep every overlay on a clear, dark area of the picture and never on a face. */
-  const ANCHORS = {
-    h1: { time: { x: 5, y: 8 } },                           // time card: top left of the plant exterior, in the sky
-    h3: { tile: { x: 53.5, y: 21, w: 41 }, zoom: [74, 45] },  // board tile on the blank wall screen (Owen is lower left); zoom = point f2/f3 push toward
-    h4: { panel: { x: 56, y: 13, w: 37 }, zoom: [72, 30] }, // panel readout on the filler's small screen (Hana is left of it)
-    h5: { hold: { x: 71, y: 31, w: 14.2, r: 0 }, zoom: [78, 45] }, // hold words printed on the big blank red hold tag at right
-    marisol_wide: { lower: { x: 3, y: 64, w: 44 } },        // lower third, bottom left, below the lamp; she sits centre right, face clear
-    split: { left: '76% 28%', right: '97% 30%' }            // the part of h3 (the screen) and of h4 (the panel, Hana's face kept out) in each half of the f5 split
-  };
-  /* scale from, scale to, for each still on each beat (zoomed toward the picture's zoom point) */
-  const KB = { 'f1:h1': [1.0, 1.06], 'f1:h2': [1.05, 1.0], 'f2:h3': [1.0, 1.035], 'f3:h3': [1.035, 1.1], 'f4:h4': [1.0, 1.045], 'f5:h5': [1.0, 1.05], 'm_hook:mhook': [1.0, 1.02] };
+  const focus = { h1:'50%', h3:'25%', h4:'31%', h5:'76%', mhook:'62%' };
   /* the scene's name on a placeholder, shown only while its picture isn't there yet */
   const SCENE = {
     h1: 'Marlow Creek Beverages, before dawn', h2: 'Line 1, the hot-fill line', h3: 'The production office and the morning board',
@@ -33,7 +21,7 @@
   /* ================= 2. Setup ================= */
   const q = new URLSearchParams(location.search);
   const QAON = q.get('qa') === '1', MUTE = q.get('mute') === '1', FAST = q.get('fast') === '1';
-  const SPEED = FAST ? 8 : 1, EMBED = window.parent !== window;
+  let SPEED = FAST ? 8 : 1; const EMBED = window.parent !== window;
   if (QAON) window.QA = window.QA || {};
   const VO = window.VO || {}, ART = window.ART || {}, VID = window.VID || {};
   const LN = window.LINES, F = LN.FILM, WT = LN.WATCH, PEOPLE = LN.PEOPLE, REFS = LN.REFS;
@@ -94,19 +82,19 @@
   /* ================= 3. Beats ================= */
   const CH = WT.chapters;
   const SPEC = {
-    f1: { pre: 2.2, cuts: [[0, 'h1'], [0.52, 'h2']] },
+    f1: { pre: 2, cuts: [[0, 'h1'], [0.5, 'h2']] },
     f2: { cuts: [[0, 'h3']] },
     f3: { cuts: [[0, 'h3']] },
-    f4: { cuts: [[0, 'h4']] },
+    f4: { cuts: [[0, 'h4'], [0.46, 'panel']] },
     f5: { cuts: [[0, 'split'], [0.76, 'h5']] },
     m_hook: { who: 'marisol', cuts: [[0, 'mhook']] },
-    w1: { pre: 1.8, cuts: [[0, 'flow']], head: 'A PLC keeps its values in registers' },
-    w2: { cuts: [[0, 'flow']], head: 'The server asks, and passes the values on' },
-    w3: { cuts: [[0, 'flow']], head: 'Three levels: channel, device and tag' },
+    w1: { pre: 2, cuts: [[0, 'flow']], head: 'A PLC keeps its values in registers' },
+    w2: { cuts: [[0, 'flow-w2']], head: 'The server asks, and passes the values on' },
+    w3: { cuts: [[0, 'flow-w3']], head: 'Three levels: channel, device and tag' },
     w4: { cuts: [[0, 'map']], head: 'One row of the map becomes one tag' },
     w5: { cuts: [[0, 'bits']], head: 'Two registers make one 32-bit value' },
-    w6: { pre: 1.8, cuts: [[0, 'client']], head: 'What the [[testClient]] shows' },
-    w7: { cuts: [[0, 'client']], head: 'What Good tells you, and what it doesn\'t' },
+    w6: { pre: 2, cuts: [[0, 'client']], head: 'What the [[testClient]] shows' },
+    w7: { cuts: [[0, 'client-w7']], head: 'What Good tells you, and what it doesn\'t' },
     w8: { cuts: [[0, 'verify']], head: 'Prove it against the machine', tail: 2.4 }
   };
   /* what's on screen in each beat, for the transcript (WCAG 1.2.5: the pictures described in text) */
@@ -115,12 +103,12 @@
     f2: 'Owen, seen from behind, reads the morning board. The tile says Line 1 fill temperature, 88.0 °C, Good.',
     f3: 'Under the value the tile says Unchanged for 9 hours, and a flat line traces the last nine hours.',
     f4: 'Hana at the filler\'s own panel. It shows Setpoint 88.0 °C and Actual 79.4 °C, and Actual is highlighted.',
-    f5: 'The board tile beside the filler\'s panel, with a line from the board\'s 88.0 to the word Setpoint. Then pallets of bottles with a tag that reads On hold: everything Line 1 filled overnight.',
+    f5: 'The board reading beside the filler\'s panel, with both 88.0 readings highlighted. Then pallets of bottles with a separate caption that reads On hold: everything Line 1 filled overnight.',
     m_hook: 'Marisol Vega, senior integration engineer at Kestrel Integration, speaking to camera.',
     w1: 'A diagram: a filler wired to a PLC. The PLC opens to show numbered registers, 40001, 40002 and on, each holding a changing value.',
     w2: 'Practice Connect appears between the PLC and Owen\'s board. Requests go from the server to the PLC, and the values flow back and on to a board tile.',
     w3: 'A tree of three levels appears beside the diagram: a channel (Modbus TCP), a device (Filler 3) and a tag (LineSpeed at 40001), each with a one-line definition.',
-    w4: 'Filler 3\'s register map. The fill temperature PV row, 40013 to 40014, FLOAT32, lifts out and becomes a tag form: address 40013, data type Float.',
+    w4: 'Filler 3\'s register map. The fill temperature PV row, 40013 to 40014, FLOAT32, is highlighted beside a tag: address 40013, data type Float.',
     w5: 'Registers 40013 and 40014 hold 0xCCCD and 0x42AC, sixteen bits each. Joined low word first, as the map says, they make 0x42ACCCCD, which is 86.4. Joined the other way they make 0xCCCD42AC, which reads as -1.08e+8.',
     w6: 'The [[testClient]] with one row: Filler3.FillTemp reads 86.4, quality Good, updated every second. Labels point to the value, the quality and the updated time in turn.',
     w7: 'The same row with Good highlighted, beside the sentence: ' + WT.quality + ' Then the address changes from 40013 to 40011, the setpoint, and the value becomes a steady 88.0 while Good stays lit.',
@@ -149,7 +137,14 @@
       parts.push(s);
     });
     const out = []; parts.forEach((p) => { if (out.length && (out[out.length - 1] + ' ' + p).length <= 84) out[out.length - 1] += ' ' + p; else out.push(p); });
-    return out;
+    return out.flatMap(sentence => {
+      const lines = [''];
+      for (const word of sentence.split(' ')) {
+        if (lines.at(-1).length + word.length > (text===F.m_hook?43:49)) lines.push('');
+        lines[lines.length-1] = (lines.at(-1) + ' ' + word).trim();
+      }
+      return lines;
+    });
   }
   const mmss = (s) => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const idx = (id) => B.findIndex((b) => b.id === id);
@@ -159,54 +154,58 @@
   const chapLabel = (ci) => CH[ci].label;
   const transcriptHtml = () => CH.map((c, ci) => `<h3>Part ${ci + 1}: ${esc(c.label)}</h3>${B.filter((b) => b.ch === ci).map((b) =>
     `<p><b>${b.who ? esc(PEOPLE.marisol.name) : 'Narrator'}:</b> ${esc(lab(b.text))}</p><p class="desc"><span>On screen:</span> ${esc(lab(DESC[b.id] || ''))}</p>`).join('')}`).join('');
-  const endHref = '../lesson.html#try';
+  const chapterTimes = CH.map((c) => START[idx(c.beats[0])]);
   app.innerHTML = `
   <h1 class="sr" id="fT">Film: ${esc(WT.title)}</h1>
   <div id="player">
     <div id="pic" aria-hidden="true"><div id="stg"></div></div>
     <div class="poster" id="poster" role="group" aria-labelledby="pTtl">
-      <div class="pt"><p class="kick">Module 2 · Watch</p><p class="ttl" id="pTtl">${esc(WT.title)}</p>
-        <p class="meta">About ${Math.max(1, Math.round(TOTAL / 60))} minutes · captions on · transcript available</p>
+      <div class="pt"><p class="ttl${EMBED ? ' sr' : ''}" id="pTtl">${esc(WT.title)}</p>
         <button class="big" type="button" id="pPlay">${IC.play}<span>Play the film</span></button>
-        <p class="fine">${DISCLAIMER}</p></div></div>
+        ${EMBED ? '' : `<p class="fine">${DISCLAIMER}</p>`}</div></div>
     <div class="endc" id="endc" hidden role="group" aria-labelledby="endT">
-      <div class="ei"><p class="kick">End of the film</p><p class="ttl" id="endT" tabindex="-1">${esc(WT.end)}</p>
-        <div class="btns">${EMBED ? '<button type="button" class="pri" id="eNext">Continue</button>' : `<a class="pri" id="eNext" href="${endHref}">Continue</a>`}
-          <button type="button" id="eReplay">${IC.replay}<span>Replay</span></button><button type="button" id="eTr">Transcript</button></div></div></div>
+      <div class="ei"><p class="ttl" id="endT" tabindex="-1">${esc(WT.end)}</p>
+        <div class="btns"><button class="${EMBED ? 'plain' : 'pri'}" type="button" id="eReplay">${IC.replay}Watch again</button></div></div></div>
     <button class="sblock" type="button" id="pBlocked" hidden>${IC.off}<span>Sound is blocked. Select to turn it on.</span></button>
+    <span id="loading" role="status" hidden>Loading sound…</span>
     <div id="cc" class="below" aria-hidden="true"><p></p></div>
     <div id="pbar" role="group" aria-label="Film player">
-      <p class="nowl" aria-hidden="true"><span class="nc"></span><span class="nt"></span></p>
-      <button type="button" class="pb" id="bPlay" aria-label="Play">${IC.play}</button>
-      <button type="button" class="pb" id="bPrev" aria-label="Back one beat">${IC.prev}</button>
-      <button type="button" class="pb" id="bNext" aria-label="Forward one beat">${IC.next}</button>
-      <div class="seek" role="group" aria-label="Chapters and beats">${CH.map((c, ci) => { const list = B.map((b, i) => i).filter((i) => B[i].ch === ci);
-        return `<div class="chs" data-ch="${ci}" style="flex:${list.length} 1 0"><span class="chn" aria-hidden="true">${esc(c.label)}</span><div class="dots">${list.map((i) =>
-          `<button type="button" data-b="${i}" aria-label="Part ${ci + 1}, ${esc(c.label)}: beat ${i + 1} of ${N}"><i></i></button>`).join('')}</div></div>`; }).join('')}</div>
-      <span class="tm" id="bTime" aria-hidden="true">0:00 / ${mmss(TOTAL)}</span>
-      <span class="sp"></span>
+      <button type="button" class="pb transport" id="bPlay" aria-label="Play">${IC.play}</button>
+      <button type="button" class="pb transport" id="backTen" aria-label="Back 10 seconds">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6H4V0L6 3a11 11 0 1 1-4 5l2 1a9 9 0 1 0 4-4Z"/><text x="4" y="18" font-weight="700" font-size="16">10</text></svg></button>
+      <span class="tm transport" id="bTime">0:00 / ${mmss(TOTAL)}</span>
+      <div class="seek transport">
+        <span id="chapter"></span>
+        <input id="timeline" aria-label="Film position" type="range" min="0" max="${TOTAL}" step="any" value="0">
+        ${chapterTimes.map((s,i)=>`<i data-part="${i}" style="left:${s/TOTAL*100}%"></i>`).join('')}
+      </div>
       <button type="button" class="pb" id="bCC" aria-pressed="true" aria-label="Captions">${IC.cc}</button>
-      <button type="button" class="pb tx" id="bTr" aria-label="Transcript">${IC.tr}<span>Transcript</span></button>
       <button type="button" class="pb" id="bSnd" aria-pressed="true" aria-label="Voice">${IC.on}</button>
       <button type="button" class="pb" id="bFs" aria-label="Full screen" hidden>${IC.full}</button>
+      <button type="button" class="pb" id="settings" aria-label="More settings" aria-controls="more" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10 2h4l.6 2.6 2 .9 2.5-1.2 2.3 3.5-1.9 2.1.1 3.4 2 2-2.3 3.7-2.7-1-2 1.2-.6 2.8h-4l-.7-2.8-2-1.2-2.7 1L2.4 15l2-2V10L2.5 8 5 4.3l2.4 1.2 2-.9ZM16 12a4 4 0 1 0-8 0 4 4 0 0 0 8 0"/></svg></button>
     </div>
-    <div class="more" id="more">
-      <p class="mt">${esc(WT.title)}</p>
-      <ol class="mch">${CH.map((c, ci) => `<li><button type="button" data-ch="${ci}"><b>Part ${ci + 1}</b><span>${esc(c.label)}</span></button></li>`).join('')}</ol>
-      <p class="fine">${DISCLAIMER}</p>
+    <div id="more" hidden>
+      <label>Speed <select id="speed">${[0.75,1,1.25,1.5,2].map(n=>`<option value="${n}" ${n===1?'selected':''}>${n}×</option>`).join('')}</select></label>
+      ${EMBED ? '' : '<button type="button" id="bTr">Transcript</button>'}
+      <details><summary>Keyboard shortcuts</summary><p>In the player, press K to play or pause. C turns captions on or off. The Left and Right arrow keys move between beats. Space presses the focused button.</p><p>On the timeline, Page Up and Page Down move between parts. Home goes to the start. End goes to the end.</p></details>
     </div>
   </div>
   <div id="tip" role="tooltip" hidden></div>
   <p class="sr" id="live" aria-live="polite"></p>
   <div id="tdlg" hidden><div class="tbox" role="dialog" aria-modal="true" aria-labelledby="tT">
     <div class="th"><h2 id="tT" tabindex="-1">Transcript</h2><button class="x" type="button" id="tClose">Close</button></div>
-    <div class="tb" id="tBody" tabindex="0" aria-label="Transcript text"><p class="lead">${esc(WT.title)}. The film's words, with a note of what's on screen in each part.</p><p class="keys">Keyboard: while focus is in the player, K or Space plays and pauses, C turns captions on and off, and the Left and Right arrow keys move between beats.</p>${transcriptHtml()}<p class="fine">${DISCLAIMER}</p></div>
+    <div class="tb" id="tBody" tabindex="0" aria-label="Transcript text"><p class="lead">${esc(WT.title)}. The film's words, with a note of what's on screen in each part.</p>${transcriptHtml()}<p class="fine">${DISCLAIMER}</p></div>
   </div></div>`;
 
   const player = $('#player'), pic = $('#pic'), stg = $('#stg'), cc = $('#cc'), ccP = cc.firstChild, pbar = $('#pbar'), poster = $('#poster'), endc = $('#endc');
   const bPlay = $('#bPlay'), bCC = $('#bCC'), bSnd = $('#bSnd'), bTime = $('#bTime'), bFs = $('#bFs'), blocked = $('#pBlocked'), tdlg = $('#tdlg'), tip = $('#tip'), more = $('#more'), live = $('#live');
-  const nowC = $('.nowl .nc'), nowT = $('.nowl .nt');
-  const dotEls = Array.from(document.querySelectorAll('.dots button'));
+  const nowC = $('#chapter'), timeline = $('#timeline'), settings = $('#settings');
+  function bar() {
+    document.body.classList.toggle('bookend', !poster.hidden || !endc.hidden);
+    document.body.classList.toggle('framed', EMBED);
+  }
+  bar();
 
   /* ================= 5. Visuals (photographs, the diagrams, cards) ================= */
   const VIS = {};            // built once, re-used on seek
@@ -220,83 +219,49 @@
     const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.tabIndex = -1; v.setAttribute('aria-hidden', 'true');
     v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.src = `vid/${id}.mp4`; return v;
   }
-  function boardTile(withSince) {
-    const bd = WT.board, m = /^([\d.]+)\s*(.*)$/.exec(bd.value) || [0, bd.value, ''];
-    return `<div class="tile"><p class="tl">${esc(bd.tile)}</p><p class="tv"><span class="num">${dp(m[1])}</span><span class="u">${esc(m[2])}</span></p>
-      <p class="tq">${IC.check}<span>${esc(bd.quality)}</span></p>${withSince ? `<div class="since"><p>${esc(bd.since)}</p>
-      <svg viewBox="0 0 360 70" aria-hidden="true"><line class="ax" x1="0" y1="60" x2="360" y2="60"/><path class="sp" d="M4 30 H356" pathLength="1"/></svg>
-      <p class="ends"><span>9 h ago</span><span>now</span></p></div>` : ''}</div>`;
-  }
-  const splitRead = (s) => { const m = /^(.*?)\s+([\d.]+\s*°C)$/.exec(s); return m ? [m[1], m[2]] : [s, '']; };
-  function panelHtml() {
-    const sp = splitRead(WT.panel.sp), pv = splitRead(WT.panel.pv);
-    return `<div class="hmi"><p class="hl"><i></i>${esc(WT.panel.label)}</p>
-      <div class="row sp"><span>${esc(sp[0])}</span><b>${dp(sp[1])}</b></div><div class="row pv"><span>${esc(pv[0])}</span><b>${dp(pv[1])}</b></div></div>`;
-  }
-  const pct = (a) => `left:${a.x}%;top:${a.y}%;${a.w ? `width:${a.w}%;` : ''}`;
-
-  /* a photograph (or moving shot) with its overlays; the overlays sit inside the camera layer so they move with the picture */
   function photoVis(key) {
-    const id = key === 'mhook' ? 'marisol_wide' : key, vidId = key === 'mhook' ? 'm_hook' : key;
-    const a = ANCHORS[id] || {}, z = a.zoom || [50, 50];
-    const el = div('vis photo ' + key), kb = div('kb'); kb.style.transformOrigin = `${z[0]}% ${z[1]}%`; el.appendChild(kb);
-    const moving = useVid(vidId) && (key === 'mhook' || !reduced() || !ART[id]);
-    kb.innerHTML = (ART[id] ? still(id) : (moving ? '' : plh(id)));
-    if (key === 'mhook' && !ART[id] && !moving) kb.insertAdjacentHTML('beforeend', ART.marisol ? '<img class="por" src="img/marisol.jpg" alt="">' : '<span class="por ini">MV</span>');
-    const v = moving ? mkVideo(vidId) : null; if (v) kb.appendChild(v);
-    if (!ART[id] && !moving && key !== 'mhook') el.insertAdjacentHTML('beforeend', plhName(id));
-    const o = { el, kb, video: v, key, lipsync: key === 'mhook' };
-    if (key === 'h1') { const tc = div('tcard', '<b>5:10 AM</b><span>six years ago</span>'); tc.style.cssText = pct(a.time); el.appendChild(tc); o.tcard = tc; }
-    if (key === 'h3') { const t = div('ovl tilew', boardTile(true)); t.style.cssText = pct(a.tile); kb.appendChild(t); o.tile = t; o.since = t.querySelector('.since'); o.spark = t.querySelector('.sp'); }
-    if (key === 'h4') { const t = div('ovl panelw', panelHtml()); t.style.cssText = pct(a.panel); kb.appendChild(t); o.pvRow = t.querySelector('.row.pv'); }
-    if (key === 'h5') { const t = div('ovl hold', `<i class="eye"></i><p>${esc(WT.hold)}</p>`); t.style.cssText = pct(a.hold) + `transform:rotate(${a.hold.r || 0}deg)`; kb.appendChild(t); }
-    if (key === 'mhook') {
-      const lw = a.lower || { x: 4, y: 63, w: 46 }, role = PEOPLE.marisol.role.split('. ')[0].replace(/\.$/, '') + '.';
-      const lt = div('lower', `<b>${esc(PEOPLE.marisol.name)}</b><span>${esc(role)}</span>`); lt.style.cssText = pct(lw); el.appendChild(lt); o.lower = lt;
-    }
-    o.draw = (b, p, T, bt, ci) => {
-      const kbv = KB[b.id + ':' + key];
-      if (kbv && !o.video && !reduced()) {
-        const c0 = b.cutAt[ci], c1 = ci + 1 < b.cutAt.length ? b.cutAt[ci + 1] : b.dur, lp = clamp((bt - c0) / Math.max(0.1, c1 - c0), 0, 1);
-        tf(kb, `scale(${lerp(kbv[0], kbv[1], lp).toFixed(4)})`);
-      } else if (reduced() || o.video) tf(kb, 'none');
-      if (o.video) {
-        if (o.lipsync) syncVideo(o.video, bt - b.lead, VID.m_hook);
-        else syncVideo(o.video, (START[bi] + bt) - o.shownAt, VID[vidId]);
-      }
-      if (o.tcard) op(o.tcard, b.id === 'f1' && bt > b.lead + 0.2 ? (reduced() ? 1 : seg(bt, b.lead + 0.2, b.lead + 0.8)) : 0);
-      if (o.since) {
-        const on = b.id === 'f3' ? (reduced() ? 1 : seg(p, 0.58, 0.66)) : 0;
-        op(o.since, on); o.spark.style.strokeDashoffset = (1 - (b.id === 'f3' ? (reduced() ? 1 : seg(p, 0.62, 0.95)) : 0)).toFixed(3);
-      }
-      if (o.pvRow) o.pvRow.classList.toggle('on', b.id === 'f4' && p >= 0.72);
-      if (o.lower) { const s = bt - b.lead; op(o.lower, s < 0 ? 0 : reduced() ? (s < 6 ? 1 : 0) : Math.min(seg(s, 0.3, 0.9), 1 - seg(s, 5.6, 6.2))); }
+    const id = key === 'cover' ? 'h3' : key === 'mhook' ? 'marisol_wide' : key;
+    const clip = key === 'mhook' ? 'm_hook' : key;
+    const el = div('vis shot ' + key);
+    const media = div('media');
+    const camera = div('camera', ART[id] ? still(id) : plhName(id));
+    camera.style.setProperty('--centre', focus[key] || '50%');
+    const video = useVid(clip) && !reduced() ? mkVideo(clip) : null;
+    if (video) camera.append(video);
+    media.append(camera);
+    el.append(media);
+    const bd = WT.board;
+    const copy = {
+      h1: '<strong>5:10 AM</strong><span>six years ago</span>',
+      h3: `<span>${bd.tile}</span><strong>${bd.value}</strong><b class="signal">${IC.check}${bd.quality}</b>
+        <div class="trend">${bd.since}<div></div></div>`,
+      h5: `<strong>${esc(WT.hold)}</strong>`,
+      mhook: `<strong>${PEOPLE.marisol.name}</strong><span>${PEOPLE.marisol.role.split('.')[0]}</span>`
     };
-    return o;
+    if (copy[key]) el.append(div('caption',copy[key]));
+    const trend = $('.trend',el);
+    return {el, video, draw(b,p,T,bt,ci) {
+      const start = ci ? b.cutAt[ci] : b.lead;
+      const end = b.cutAt[ci+1] || b.dur;
+      if (video) syncVideo(video, bt - start, VID[clip]);
+      else if (!reduced()) {
+        const progress = key === 'h3' ? seg(T, START[1]+.42, START[3]-.42) : seg(bt,start+.42,end-.42);
+        tf(camera, `scale(${1+0.04*progress})`);
+      }
+      if (trend) op(trend, b.id === 'f3' ? (reduced()?1:seg(p,.57,.62)) : 0);
+    }};
   }
 
-  /* f5: the board beside the panel, with a line from the board's 88.0 to the word Setpoint */
-  function splitVis() {
-    const el = div('vis split');
-    el.innerHTML = `<div class="half l">${ART.h3 ? still('h3', ANCHORS.split.left) : '<div class="plh2"></div>'}</div><div class="half r">${ART.h4 ? still('h4', ANCHORS.split.right) : '<div class="plh2"></div>'}</div>
-      <p class="sl l">${esc(WT.path[WT.path.length - 1])}</p><div class="ovl tilew sw">${boardTile(true)}</div><div class="ovl panelw sp2">${panelHtml()}</div>
-      <svg class="link" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="" pathLength="1"/><circle r="9"/><circle r="9"/></svg>`;
-    const o = { el, path: el.querySelector('.link path'), dots: el.querySelectorAll('.link circle'), val: el.querySelector('.sw .num'), spRow: el.querySelector('.sp2 .row.sp'), spWord: el.querySelector('.sp2 .row.sp span') };
-    o.since = el.querySelector('.sw .since'); o.since.style.opacity = 1; el.querySelector('.sw .sp').style.strokeDashoffset = 0;
-    o.draw = (b, p) => {
-      const sr = stg.getBoundingClientRect(), k = sr.width / W || 1;
-      const a = o.val.getBoundingClientRect(), c = o.spWord.getBoundingClientRect();
-      if (!a.width) return;
-      const x1 = (a.right - sr.left) / k + 10, y1 = (a.top + a.height / 2 - sr.top) / k, x2 = (c.left - sr.left) / k - 14, y2 = (c.top + c.height / 2 - sr.top) / k;
-      const mx = (x1 + x2) / 2;
-      o.path.setAttribute('d', `M${x1.toFixed(1)} ${y1.toFixed(1)} C ${mx.toFixed(1)} ${y1.toFixed(1)}, ${mx.toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`);
-      const e = reduced() ? (p >= 0.3 ? 1 : 0) : seg(p, 0.3, 0.46);
-      o.path.style.strokeDashoffset = (1 - e).toFixed(3); op(o.path, e > 0 ? 1 : 0);
-      o.dots[0].setAttribute('cx', x1); o.dots[0].setAttribute('cy', y1); o.dots[1].setAttribute('cx', x2); o.dots[1].setAttribute('cy', y2);
-      op(o.dots[0], e > 0 ? 1 : 0); op(o.dots[1], e >= 1 ? 1 : 0);
-      o.spRow.classList.toggle('on', p >= 0.44);
-    };
-    return o;
+  function temperatures(key) {
+    const { panel, board } = WT;
+    const paired = key === 'split';
+    const el = div('vis readings ' + key, `
+      ${paired ? `<div><span>${esc(WT.path.at(-1))}</span><strong>${board.value}</strong><b class="signal">${IC.check}${board.quality}</b></div>` : ''}
+      <div><span>${panel.label}</span><strong class="target">${panel.sp}</strong><strong class="actual">${panel.pv}</strong></div>`);
+    return {el,draw(b,p) {
+      el.classList.toggle('match', paired && p>=.25);
+      el.classList.toggle('measure', !paired && p>=.68);
+    }};
   }
 
   /* ---------- the diagrams, in Practice Connect's look ---------- */
@@ -339,7 +304,7 @@
     /* layouts for w1, w2 and w3: [left, top, scale] */
     const LAY = {
       fill: [[300, 236, 1], [16, 272, 0.7], [18, 330, 0.52]], plc: [[620, 104, 1], [188, 104, 0.85], [150, 140, 0.7]],
-      pc: [[640, 240, 1], [566, 240, 1], [404, 262, 0.78]], board: [[922, 232, 1], [908, 232, 1], [922, 232, 1]], tree: [[690, 96, 1], [690, 96, 1], [652, 96, 1]]
+      pc: [[640, 240, 1], [610, 240, 1], [404, 262, 0.78]], board: [[922, 232, 1], [940, 232, 1], [922, 232, 1]], tree: [[690, 96, 1], [690, 96, 1], [652, 96, 1]]
     };
     const SZ = { fill: [200, 250], plc: [300, 420], pc: [240, 190], board: [250, 210] };
     const at = (n, e2, e3) => { const L = LAY[n]; const m = (i) => lerp(lerp(L[0][i], L[1][i], e2), L[2][i], e3); return [m(0), m(1), m(2)]; };
@@ -349,15 +314,15 @@
     o.draw = (b, p, T) => {
       const RD = reduced(), w = b.id, P1 = w === 'w1' ? (RD ? 1 : p) : 1, P2 = w === 'w1' ? 0 : w === 'w2' ? (RD ? 1 : p) : 1, P3 = w === 'w3' ? (RD ? 1 : p) : 0;
       txt(o.head, lab(SPEC[w].head));
-      const e2 = seg(P2, 0, 0.14), e3 = seg(P3, 0, 0.15);
+      const e2 = w === 'w1' ? 0 : 1, e3 = w === 'w3' ? 1 : 0;
       /* w1: the filler, its cable, the PLC, which opens to show its registers */
       const fA = at('fill', e2, e3), pA = at('plc', e2, e3), cA = at('pc', e2, e3), bA = at('board', e2, e3), tA = at('tree', e2, e3);
       place(o.fill, fA); place(o.plc, pA); place(o.pc, cA); place(o.board, bA); place(o.tree, tA);
       op(o.fill, seg(P1, 0.02, 0.14));
       op(o.plc, seg(P1, 0.24, 0.36));
       op(o.plcL, seg(P1, 0.4, 0.5) * (1 - e2));
-      const open = seg(P1, 0.64, 0.8); o.regs.style.height = (open * 312).toFixed(1) + 'px';
-      o.rows.forEach((r, i) => op(r, seg(P1, 0.68 + i * 0.035, 0.74 + i * 0.035)));
+      const open = seg(P1, 0.39, 0.47); op(o.regs, open);
+      o.rows.forEach((r, i) => op(r, seg(P1, 0.46 + i * 0.045, 0.51 + i * 0.045)));
       REGS.forEach((r) => { if (o.vals[r]) txt(o.vals[r], grp(regVal(r, T))); });
       /* wires: filler to PLC; server to PLC and back; server to board */
       const fx = fA[0] + 196 * fA[2], fy = fA[1] + 150 * fA[2], px = pA[0], py = pA[1] + 230 * pA[2], pxr = pA[0] + 300 * pA[2];
@@ -370,13 +335,12 @@
       o.out.setAttribute('d', curve(cxr + 4, cy, bx - 6, by)); op(o.out, boardOn > 0.5 ? 1 : 0);
       op(o.board, boardOn);
       /* the polling: a request out, a value back, the value on to the board; frozen when paused, still when motion is reduced */
-      const ph = RD ? 0.5 : (T / 0.9) % 1, val = String(LS(T));
-      const showChips = 1 - e3;
-      op(o.cReq, reqOn * showChips * (RD ? 1 : (ph < 0.45 ? 1 : 0))); chipAt(o.cReq, cx - 30, cy - 44, pxr + 64, py - 44, RD ? 0.5 : seg(ph, 0, 0.45));
-      txt(o.cRsp, val); op(o.cRsp, rspOn * showChips * (RD ? 1 : (ph >= 0.5 ? 1 : 0))); chipAt(o.cRsp, pxr + 40, py + 44, cx - 40, cy + 44, RD ? 0.5 : seg(ph, 0.5, 0.95));
-      txt(o.cOut, val); op(o.cOut, (boardOn > 0.5 ? 1 : 0) * (RD ? 1 : (ph < 0.45 ? 1 : 0))); chipAt(o.cOut, cxr + 36, cy - 30, bx - 36, by - 30, RD ? 0.5 : seg(ph, 0, 0.45));
+      const val = String(LS(T));
+      op(o.cReq, reqOn * (1-e3)); chipAt(o.cReq,cx-54,cy-60,pxr+54,py-60,.5);
+      txt(o.cRsp, val); op(o.cRsp,rspOn * (1-e3)); chipAt(o.cRsp,pxr+40,py+54,cx-40,cy+54,.5);
+      txt(o.cOut, val); op(o.cOut,boardOn); chipAt(o.cOut,cxr+36,cy-44,bx-36,by-44,.5);
       num(o.bnum, val);
-      op(o.poll, RD ? 1 : 0.35 + 0.65 * Math.abs(Math.sin(T * 3.4)));
+      op(o.poll, 1);
       /* w3: the tree, one level at a time, each lighting the part of the diagram it describes */
       op(o.tree, seg(P3, 0.06, 0.18));
       const cues = [0.25, 0.48, 0.76];
@@ -390,7 +354,7 @@
     return o;
   }
 
-  /* w4: Filler 3's register map; the PV row lifts out and becomes a tag form */
+  /* w4: Filler 3's register map; the PV row is highlighted beside a tag */
   function mapVis() {
     const m = REFS.filler, el = div('vis dg map');
     el.innerHTML = `${dgHead()}
@@ -414,20 +378,12 @@
       const cols = [[0.31, 0], [0.44, 2], [0.56, 3]];
       o.ths.forEach((th) => th.classList.remove('hl'));
       if (!RD && p < 0.66) { let c = -1; cols.forEach((x) => { if (p >= x[0]) c = x[1]; }); if (c >= 0) o.ths[c].classList.add('hl'); }
-      /* the PV row lifts, flies to the form's place and dissolves into the form */
-      const lift = seg(p, 0.66, 0.72), fly = seg(p, 0.73, 0.86);
-      o.row.classList.toggle('picked', p >= 0.66);
-      op(o.ghost, RD ? 0 : (lift > 0 ? 1 - seg(p, 0.84, 0.9) : 0));
-      if (lift > 0 && !RD) {
-        const sr = stg.getBoundingClientRect(), k = sr.width / W || 1, rr = o.row.getBoundingClientRect();
-        const rx = (rr.left - sr.left) / k, ry = (rr.top - sr.top) / k;
-        o.ghost.style.left = rx.toFixed(1) + 'px'; o.ghost.style.top = ry.toFixed(1) + 'px'; o.ghost.style.width = (rr.width / k).toFixed(1) + 'px';
-        tf(o.ghost, `translate(${(fly * (800 - rx)).toFixed(1)}px, ${(-12 * lift + fly * (226 - ry)).toFixed(1)}px) scale(${lerp(1, 0.5, fly).toFixed(3)})`);
-      }
-      const fIn = seg(p, 0.8, 0.88); op(o.form, fIn); tf(o.form, `translateY(${((1 - fIn) * 16).toFixed(1)}px)`);
+      o.row.classList.toggle('picked', p >= .66);
+      o.ghost.hidden = true;
+      const fIn = seg(p, .68, .73); op(o.form, fIn); tf(o.form, `translateY(${((1 - fIn) * 16).toFixed(1)}px)`);
       VALS.forEach((v, i) => {
-        const e = clamp((p - (0.86 + i * 0.035)) / 0.03, 0, 1), n = Math.round(v.length * e);
-        txt(o.fv[i], v.slice(0, n)); op(o.fc[i], !RD && e > 0 && e < 1 ? 1 : 0);
+        const e = seg(p,.7+i*.05,.74+i*.05), n = v.length; op(o.fv[i],e);
+        txt(o.fv[i], v.slice(0, n)); op(o.fc[i],0);
       });
       o.fh.forEach((h, i) => op(h, p >= 0.9 + i * 0.03 ? 1 : 0));
     };
@@ -475,12 +431,11 @@
     const el = div('vis dg client');
     el.innerHTML = `${dgHead()}
       <div class="pcw"><div class="pcw-h">Practice Connect · Marlow Creek · Line 3 (practice)</div>
-        <div class="tabs"><span>Project</span><span class="on">${esc(lab('[[testClient]]'))}</span><span>${esc(lab('[[eventLog]]'))}</span></div>
         <div class="tbl"><div class="tr th"><span>Tag</span><span>Value</span><span>Quality</span><span>Updated</span></div>
           <div class="tr row"><span class="c0"><b class="mono">Filler3.FillTemp</b><span class="addr mono"><span class="ad">40013</span> · Float</span></span>
             <span class="c1 mono">0</span><span class="c2">${GOOD()}</span><span class="c3 mono">05:14:02</span></div></div></div>
       <div class="calls">${[['Value', 'The number the server read'], ['Quality', 'Whether the read worked'], ['Updated', 'The time of the last update']].map((c, i) =>
-        `<div class="call k${i}"><i class="up"></i><b>${c[0]}</b><span>${c[1]}</span></div>`).join('')}</div>
+        `<div class="call k${i}"><i class="up"></i><span>${c[1]}</span></div>`).join('')}</div>
       <div class="said"><p>${esc(WT.quality)}</p></div>
       <p class="spn">40011 is the setpoint row</p>`;
     const g = (s) => el.querySelector(s);
@@ -491,7 +446,7 @@
       txt(o.head, lab(SPEC[b.id].head));
       op(o.win, seg(P6, 0, 0.12));
       const cues = [0.5, 0.66, 0.8];
-      o.calls.forEach((c, i) => { const e = w6 ? (RD ? 1 : seg(P6, cues[i], cues[i] + 0.06)) : 1 - (RD ? (P7 > 0 ? 1 : 0) : seg(P7, 0, 0.08)); op(c, e); tf(c, `translateY(${((1 - e) * 12).toFixed(1)}px)`); });
+      o.calls.forEach((c, i) => { const e = w6 ? (RD ? 1 : seg(P6, cues[i], cues[i] + 0.06)) : 0; op(c, e); tf(c, `translateY(${((1 - e) * 12).toFixed(1)}px)`); });
       /* w7: Good is ringed, the sentence comes in, then the address changes to the setpoint while Good stays lit */
       o.q.classList.toggle('ring', !w6 && P7 >= 0.02);
       const sIn = w6 ? 0 : RD ? 1 : seg(P7, 0.26, 0.34); op(o.said, sIn); tf(o.said, `translateY(${((1 - sIn) * 14).toFixed(1)}px)`);
@@ -500,7 +455,7 @@
       op(o.spn, moved ? 1 : 0);
       const v = moved ? '88.0' : fmtF(PV(T));
       if (v !== lastV) { if (lastV && !RD && playing) flashUntil = T + 0.6; lastV = v; num(o.val, v); }
-      o.val.classList.toggle('flash', T < flashUntil);
+      o.val.classList.toggle('flash', playing && T < flashUntil);
       txt(o.upd, CLK(T));
     };
     return o;
@@ -514,39 +469,83 @@
         <p class="tn"><b class="mono">Filler3.FillTemp</b><span class="mono">40013 · Float</span></p>
         <p class="vv"><span class="mono num">0</span><span class="u">°C</span></p>
         <p class="vq">${GOOD()}<span class="ver">${IC.check}<span>Verified 05:15</span></span></p>
-        <p class="cmp"><span class="btn">${esc(lab('[[compare]]'))}</span></p></div></div>
+</div></div>
       <svg class="link" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="M612 300 H 664"/></svg><div class="eq mono">=</div>
       <div class="bez"><div class="scr"><p class="ph"><span>FILLER 3</span><span class="run"><i></i>RUNNING</span></p>
         <div class="pt main"><p>Fill temperature, measured</p><p class="d"><span class="mono num">0</span><span class="u">°C</span></p></div>
         <div class="pt"><p>Fill temperature, setpoint</p><p class="d small"><span class="mono">${dp('88.0')}</span><span class="u">°C</span></p></div></div></div>`;
     const g = (s) => el.querySelector(s);
-    const o = { el, head: g('.dg-h span'), vt: g('.vt'), bez: g('.bez'), link: g('.link'), eq: g('.eq'), n1: g('.vt .num'), n2: g('.bez .num'), ver: g('.ver'), btn: g('.cmp .btn') };
+    const o = { el, head: g('.dg-h span'), vt: g('.vt'), bez: g('.bez'), link: g('.link'), eq: g('.eq'), n1: g('.vt .num'), n2: g('.bez .num'), ver: g('.ver') };
     let lastV = '', flashUntil = -1;
     o.draw = (b, p, T) => {
       const RD = reduced();
       txt(o.head, lab(SPEC.w8.head));
       op(o.vt, RD ? 1 : seg(p, 0, 0.1));
-      o.btn.classList.toggle('press', p >= 0.26 && p < 0.34 && !RD);
       const pin = RD ? 1 : seg(p, 0.3, 0.42); op(o.bez, pin); tf(o.bez, `translateX(${((1 - pin) * 40).toFixed(1)}px)`);
       op(o.link, RD ? 1 : seg(p, 0.44, 0.5)); op(o.eq, RD ? 1 : seg(p, 0.44, 0.5));
       const v = fmtF(PV(T)); if (v !== lastV) { if (lastV && !RD && playing) flashUntil = T + 0.7; lastV = v; num(o.n1, v); num(o.n2, v); }
-      o.eq.classList.toggle('flash', T < flashUntil && p >= 0.44);
+      o.eq.classList.toggle('flash', playing && T < flashUntil && p >= 0.44);
       const ve = p >= 0.8 ? (RD ? 1 : seg(p, 0.8, 0.86)) : 0; op(o.ver, ve); tf(o.ver, `scale(${lerp(0.8, 1, ve).toFixed(3)})`);
     };
     return o;
   }
 
+  function detail(b,p,T) {
+    const address = b.id === 'w7' && p >= .72 ? '40011' : '40013';
+    const v = fmtF(PV(T));
+    const level = p < .48 ? 0 : p < .76 ? 1 : 2;
+    const term = WT.levels[level];
+    const text = {
+      w1:['Filler 3', 'PLC registers', '40001 · ' + LS(T) + ' bottles/min'],
+      w2:['Practice Connect', 'Read 40001', `Owen’s board · ${LS(T)} bottles/min`],
+      w3:[term.term, ['Modbus TCP', 'Filler 3', 'LineSpeed · 40001'][level], lab(term.plain)],
+      w4:[REFS.filler.title, '40013 to 40014 · FLOAT32 · °C', p < .68 ? 'Fill temperature PV (measured)' : 'FillTemp · Address 40013 · Float'],
+      w5:['40013 · CCCD     40014 · 42AC', p < .7 ? 'Low word first · 86.4' : 'High word first · ' + fmtF(W5.bad),
+          p < .3 ? '16 bits per register' : p < .7 ? '0x42ACCCCD' : '0xCCCD42AC'],
+      w6:[lab('[[testClient]]')+' · Filler3.FillTemp', `${v} °C · Good`, 'Updated ' + CLK(T)],
+      w7:['Filler3.FillTemp · '+address, (address==='40011'?'88.0':v)+' °C · Good',address==='40011'?'40011 is the setpoint row':'Good means the read worked.'],
+      w8:[lab('[[testClient]]')+'     Filler 3', `${v} °C   =   ${v} °C`, p>.8?'Verified':'Fill temperature, measured']
+    }[b.id];
+    const graphic = b.id==='w1' || b.id==='w2' ? FILLER_SVG : '';
+    const bits = b.id==='w5' ? `<i class="words">${['CCCD','42AC'].map(word=>`<i>${parseInt(word,16).toString(2).padStart(16,'0').split('').map(bit=>`<u class="bit-${bit}"></u>`).join('')}</i>`).join('')}</i>` : '';
+    return `<h2>${esc(lab(b.head))}</h2><div data-beat="${b.id}">${graphic}${bits}<span>${esc(text[0])}</span><strong>${esc(text[1])}</strong><span>${esc(text[2])}</span></div>`;
+  }
   function build(key) {
     if (VIS[key]) return VIS[key];
-    const o = key === 'split' ? splitVis() : key === 'flow' ? flowVis() : key === 'map' ? mapVis() : key === 'bits' ? bitsVis() : key === 'client' ? clientVis() : key === 'verify' ? verifyVis() : photoVis(key);
+    const kind = key.split('-')[0];
+    const o = key === 'split' || key === 'panel' ? temperatures(key) : kind === 'flow' ? flowVis() : key === 'map' ? mapVis() : key === 'bits' ? bitsVis() : kind === 'client' ? clientVis() : key === 'verify' ? verifyVis() : photoVis(key);
+    if (o.el.classList.contains('dg')) {
+      const main = o.el;
+      const group = div('vis drawing');
+      const close = div('detail');
+      group.append(main,close);
+      const paint = o.draw;
+      o.draw = (b,p,T) => {
+        paint(b,p,T);
+        const html = detail(b,p,T);
+        if (close.dataset.last !== html) {
+          close.innerHTML = html;
+          close.dataset.last = html;
+        }
+      };
+      o.el = group;
+    }
     return (VIS[key] = o);
   }
   /* chapter cards and the title over the first picture */
   const chcard = div('chcard', '<div><p class="k"></p><p class="h"></p></div>');
+  chcard.hidden = true;
   stg.appendChild(chcard);
 
   function showVis(key, T, instant) {
-    if (key === topKey && layers.length) return;
+    if (key === topKey && layers.length) {
+      if (instant) {
+        layers.slice(0,-1).forEach(dropLayer);
+        layers.splice(0,layers.length-1);
+        layers[0].t0 = -1e9;
+      }
+      return;
+    }
     topKey = key;
     const v = build(key);
     const i = layers.findIndex((L) => L.key === key); if (i >= 0) layers.splice(i, 1);
@@ -563,9 +562,9 @@
   function syncVideo(v, want, len) {
     if (!v) return;
     const endT = Math.max(0, (v.duration || len || 99) - 0.06), wv = clamp(want, 0, endT);
-    if (v.readyState >= 1 && Math.abs(v.currentTime - wv) > (playing && want > 0 && want < endT ? 0.2 : 0.04)) { try { v.currentTime = wv; } catch (e) { /* not seekable yet */ } }
-    const run = playing && want > 0 && want < endT;
-    if (run && v.paused) { v.playbackRate = 1; const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); }
+    if (v.readyState >= 1 && Math.abs(v.currentTime - wv) > (playing && want > 0 && want < endT ? 0.10 : 0.04)) { try { v.currentTime = wv; } catch (e) { /* not seekable yet */ } }
+    const run = playing && loading.hidden && want > 0 && want < endT;
+    if (run && v.paused) { v.playbackRate = SPEED; const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); }
     else if (!run && !v.paused) v.pause();
   }
 
@@ -575,30 +574,32 @@
     const de = document.documentElement, vw = de.clientWidth, vh = window.innerHeight;
     const narrow = vw < 700;
     document.body.classList.toggle('narrow', narrow);
-    capFont = vw >= 1200 ? 24 : vw >= 768 ? 22 : 20;
-    const lines = narrow ? 3 : 2, capH = Math.ceil(capFont * 1.4 * lines + 20);
+    capFont = vw < 650 ? 16 : vw < 1000 ? 18 : 22;
     const bh = pbar.offsetHeight;
-    let picH = vw * 9 / 16;
-    /* inside the lesson page on a phone, the frame takes the film's own height: a full-width 16:9 picture, captions over its foot, the bar right under it */
-    const fitFrame = EMBED && narrow;
-    below = fitFrame ? false : narrow ? (vh - bh - capH >= picH * 0.6) : (vh - bh - picH >= capH);
-    if (!fitFrame) picH = Math.min(picH, vh - bh - (below ? capH : 0));
-    picH = Math.max(90, picH);
-    let picW = picH * 16 / 9; if (picW > vw) { picW = vw; picH = vw * 9 / 16; }
-    picW = Math.floor(picW); picH = Math.floor(picW * 9 / 16);
-    pic.style.width = picW + 'px'; pic.style.height = picH + 'px';
-    stg.style.transform = `scale(${(picW / W).toFixed(5)})`;
+    const capH = vw < 650 ? 46 : Math.ceil(capFont * 2.7) + 6;
+    below = true;
+    const picW = Math.min(vw, Math.max(320, Math.ceil((vh-bh-capH)*2.35)));
+    const picH = Math.min(Math.round(picW * 9/16), Math.max(76, vh-bh-capH));
+    pic.style.width = picW+'px';
+    pic.style.height = picH+'px';
+    pic.style.setProperty('--unit', picW/100+'px');
+    pic.classList.toggle('small',picW < 1120 || picH < 560);
+    stg.style.setProperty('--zoom',Math.min(picW/W,picH/H));
     cc.style.fontSize = capFont + 'px';
-    if (below) { if (cc.parentNode !== player || cc.previousElementSibling !== blocked) player.insertBefore(cc, pbar); cc.className = 'below'; cc.style.minHeight = capH + 'px'; cc.style.width = (narrow ? vw : picW) + 'px'; }
-    else { if (cc.parentNode !== pic) pic.appendChild(cc); cc.className = 'over'; cc.style.minHeight = ''; cc.style.width = ''; }
+    cc.style.height = capH+'px';
+    cc.style.width = picW + 'px';
     /* the poster, end card and sound prompt cover the picture at real size */
     const r = pic.getBoundingClientRect(), pr = player.getBoundingClientRect();
     [poster, endc].forEach((e) => Object.assign(e.style, { left: (r.left - pr.left) + 'px', top: (r.top - pr.top) + 'px', width: picW + 'px', height: picH + 'px' }));
     Object.assign(blocked.style, { left: (r.left - pr.left + 10) + 'px', top: (r.top - pr.top + 10) + 'px' });
     poster.classList.toggle('tight', picH < 300); endc.classList.toggle('tight', picH < 300);
-    more.hidden = !(narrow && below);
+
+    player.style.setProperty('--chapter-y',(pbar.getBoundingClientRect().top + 2)+'px');
     if (!tip.hidden && tipFor) placeTip(tipFor);
-    if (EMBED) { const h = fitFrame ? Math.ceil(picH + pbar.offsetHeight) : 0; if (h !== lastH) { lastH = h; try { window.parent.postMessage({ type: 'gqwn-film-size', h }, '*'); } catch (e) { /* no parent */ } } }
+    if (EMBED && lastH !== 0) {
+      lastH = 0;
+      parent.postMessage({type:'gqwn-film-size', h:0},'*');
+    }
   }
   window.addEventListener('resize', fit);
   if (window.ResizeObserver) new ResizeObserver(() => fit()).observe(pbar);
@@ -606,18 +607,18 @@
   /* ================= 7. The film clock ================= */
   let bi = 0, t = 0, playing = false, started = false, ended = false, lastNow = 0, posted = false;
   const seen = new Set();
-  function enter(i, seek) {
+  function enter(i, seek, offset = 0) {
     stopAudio();
-    bi = i; t = 0; seen.add(B[i].id);
+    bi = i; t = offset; seen.add(B[i].id);
     const b = B[i];
-    showVis(b.cuts[0][1], START[i], !!seek);
-    syncDots(); draw();
+    showVis(visKey(b,t)[0], START[i] + t, !!seek);
+    bar(); draw();
     announce();
   }
   function step() {
     const b = B[bi];
-    if (audioFor !== bi && t >= b.lead && t < b.lead + b.spd - 0.2) startAudio(t - b.lead);
-    if (t >= b.dur) { if (bi < N - 1) enter(bi + 1, false); else end(); }
+    if (audioFor !== bi && t >= b.lead && t < b.lead + b.spd) startAudio(t - b.lead);
+    if (!tracking && t >= b.dur) { if (bi < N - 1) enter(bi + 1, false); else end(); }
   }
   function draw() {
     if (!started) { if (QAON) window.QA.state = { mode: 'film', beat: B[bi].id, index: bi, beats: N, t: 0, playing: false, started: false, ended: false, captions: ccOn, sound: soundOn, rel: REL, beatsSeen: [], posted: false, total: +TOTAL.toFixed(1), below, visual: topKey }; return; }
@@ -626,16 +627,20 @@
     showVis(key, T, false);
     /* cross-fades between pictures run on the film clock too */
     const top = layers[layers.length - 1];
-    const f = reduced() ? clamp((T - top.t0) / 0.2, 0, 1) : clamp((T - top.t0) / 0.4, 0, 1);
+    const f = reduced() ? 1 : seg(T - top.t0, 0, 0.4);
     op(top.v.el, f);
     if (f >= 1 && layers.length > 1) { layers.slice(0, -1).forEach(dropLayer); layers.splice(0, layers.length - 1); }
     top.v.draw(b, p, T, t, ci);
-    /* chapter cards: over the opening picture for part 1, on their own for parts 2 and 3 */
+    if (f < 1 && layers.length > 1) {
+      const prior = layers[0].v;
+      if (prior.video && !playing) prior.video.pause();
+    }
+    /* Each chapter starts on the same title card. */
     const pre = b.pre && started && t < b.lead - 0.05;
     if (pre) {
-      chcard.classList.toggle('solid', b.ch > 0);
+      chcard.classList.add('solid');
       txt(chcard.querySelector('.k'), `Part ${b.ch + 1} of ${CH.length}`); txt(chcard.querySelector('.h'), chapLabel(b.ch));
-      op(chcard, reduced() ? 1 : Math.min(clamp(t / 0.35, 0, 1), clamp((b.lead - 0.05 - t) / 0.35, 0, 1)));
+      op(chcard, reduced() ? 1 : Math.min(seg(t, 0, .36), 1 - seg(t, b.lead-.41, b.lead-.05)));
       chcard.hidden = false;
     } else if (!chcard.hidden) { chcard.hidden = true; }
     /* captions */
@@ -645,15 +650,13 @@
     if (ccP.dataset.k !== keyC) { ccP.dataset.k = keyC; ccP.innerHTML = line ? (b.who ? `<b>${esc(PEOPLE.marisol.name.split(' ')[0])}:</b> ${esc(line)}` : esc(line)) : ''; }
     /* the bar */
     const now = START[bi] + Math.min(t, b.dur);
-    txt(bTime, mmss(now) + ' / ' + mmss(TOTAL)); txt(nowT, mmss(now) + ' / ' + mmss(TOTAL)); txt(nowC, `Part ${b.ch + 1} · ${chapLabel(b.ch)}`);
-    const cur = dotEls[bi]; if (cur) cur.style.setProperty('--p', Math.round(Math.min(1, t / b.dur) * 100) + '%');
+    txt(bTime, mmss(now) + (innerWidth < 480 ? '' : ' / ' + mmss(TOTAL)));
+    txt(nowC, pre ? '' : chapLabel(b.ch));
+    timeline.value = now;
+    timeline.style.setProperty('--played', (100 * now / TOTAL) + '%');
+    timeline.setAttribute('aria-valuetext', mmss(now) + ', ' + chapLabel(b.ch));
     if (QAON) window.QA.state = { mode: 'film', beat: b.id, index: bi, beats: N, t: +t.toFixed(2), playing, started, ended, captions: ccOn, sound: soundOn, rel: REL,
       beatsSeen: Array.from(seen), posted, total: +TOTAL.toFixed(1), below, visual: topKey };
-  }
-  function syncDots() {
-    dotEls.forEach((d) => { const i = +d.dataset.b; d.className = i < bi ? 'past' : i === bi ? 'now' : ''; if (i === bi) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current'); });
-    document.querySelectorAll('.chs').forEach((c) => c.classList.toggle('on', +c.dataset.ch === B[bi].ch));
-    document.querySelectorAll('.mch button').forEach((c) => { if (+c.dataset.ch === B[bi].ch) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current'); });
   }
   let lastCh = -1;
   function announce() { const c = B[bi].ch; if (c !== lastCh && started) { lastCh = c; live.textContent = `Part ${c + 1} of ${CH.length}: ${chapLabel(c)}`; } }
@@ -662,31 +665,112 @@
     const dt = lastNow ? Math.min(0.1, (now - lastNow) / 1000) : 0; lastNow = now;
     if (!playing) return;
     const b = B[bi];
-    if (audioFor === bi && !voice.paused && !voice.ended && voice.currentTime > 0 && t >= b.lead && voice.dataset.id === b.id) t = Math.max(t, b.lead + voice.currentTime);
-    else t += dt * SPEED;
+    if (audioFor === bi && tracking) {
+      if (waitingForSeek) {
+        loading.hidden=false;
+        return;
+      }
+      if (voice.ended) {
+        tracking = false;
+        t = b.lead + b.spd;
+      } else if (!voice.seeking && voice.readyState >= 2 && !voice.paused) {
+        t = b.lead + Math.min(voice.currentTime, b.spd);
+      }
+    } else {
+      const next = t + dt * SPEED;
+      t = t < b.lead && next >= b.lead ? b.lead : next;
+    }
+    loading.hidden = !tracking || (!voice.seeking && voice.readyState >= 3);
     step(); if (playing) draw();
   }
 
   /* ================= 8. Sound: one clip at a time; a start click primes it; if the browser blocks it, the film carries on with captions ================= */
-  const voice = new Audio(); voice.preload = 'auto';
+  const loading = $('#loading');
+  let voice = new Audio(), preload, generation = 0, tracking = false, waitingForSeek=false;
+  const clips=new Map();
+  // A static server can ignore Range. A local blob still lets the learner seek in the clip.
+  function seekClip(id, off) {
+    const audio=voice, ticket=++generation;
+    const src='audio/'+id+'.mp3';
+    waitingForSeek=true;
+    loading.hidden=false;
+    if (!clips.has(id)) clips.set(id,fetch(src).then(r=>{
+      if (!r.ok) throw Error(r.status);
+      return r.blob();
+    }).then(blob=>URL.createObjectURL(blob)));
+    clips.get(id).then(url=>{
+      if (generation!==ticket) return;
+      audio.src=url;
+      audio.currentTime=off;
+      waitingForSeek=false;
+      playClip();
+    }).catch(()=>{
+      clips.delete(id);
+      if (generation!==ticket) return;
+      waitingForSeek=false;
+      audio.src=src;
+      audio.currentTime=off;
+      playClip();
+    });
+  }
+  voice.preload = 'auto';
   let soundOn = true; try { soundOn = localStorage.getItem(SOUNDKEY) !== 'off'; } catch (e) { /* private mode */ }
   let audioFor = -1, primed = false;
-  const hasClip = (id) => !!VO[id] && !MUTE && !FAST;
+  const hasClip = (id) => !!id && !!VO[id] && !MUTE && !FAST;
   const SILENT = (() => { const n = 400, buf = new Uint8Array(44 + n), dv = new DataView(buf.buffer); const s = (o, x) => { for (let i = 0; i < x.length; i++) buf[o + i] = x.charCodeAt(i); };
     s(0, 'RIFF'); dv.setUint32(4, 36 + n, true); s(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true);
     dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); s(36, 'data'); dv.setUint32(40, n, true); buf.fill(128, 44); return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })); })();
-  function prime() {          // inside the start click: unlocks this one audio element for every later clip
+  function prime() {
     if (primed || MUTE || FAST || !Object.keys(VO).length) return; primed = true;
     try { voice.src = SILENT; voice.dataset.id = ''; const pr = voice.play(); if (pr && pr.catch) pr.catch(onPlayErr); } catch (e) { /* ignore */ }
   }
   function onPlayErr(err) { if (err && err.name === 'NotAllowedError') { blocked.hidden = false; } }
-  function stopAudio() { try { voice.pause(); } catch (e) { /* ignore */ } audioFor = -1; }
+  function stopAudio() {
+    waitingForSeek=false;
+    generation++;
+    voice.pause();
+    tracking = false;
+    audioFor = -1;
+    loading.hidden = true;
+  }
+  function playClip() {
+    const ticket = ++generation;
+    voice.playbackRate = SPEED;
+    voice.play().then(() => {
+      if (ticket === generation) blocked.hidden = true;
+    }).catch(err => {
+      if (ticket !== generation) return;
+      tracking = false;
+      loading.hidden = true;
+      onPlayErr(err);
+    });
+  }
   function startAudio(off) {
-    const b = B[bi]; audioFor = bi;
-    if (!soundOn || !hasClip(b.id) || off > VO[b.id] - 0.15) return;
-    voice.pause(); voice.dataset.id = b.id; voice.src = `audio/${b.id}.mp3`;
-    if (off > 0.05) voice.addEventListener('loadedmetadata', () => { try { voice.currentTime = Math.min(off, Math.max(0, voice.duration - 0.1)); } catch (e) { /* ignore */ } }, { once: true });
-    const pr = voice.play(); if (pr && pr.then) pr.then(() => { blocked.hidden = true; }, onPlayErr);
+    const b = B[bi];
+    audioFor = bi;
+    if (!soundOn || !hasClip(b.id) || off >= b.spd) return;
+    voice.pause();
+    const localSeek=off>.12 && /^https?:$/.test(location.protocol);
+    if (preload?.dataset.next === b.id) {
+      voice = preload;
+      preload = null;
+    } else if (!localSeek && voice.dataset.id !== b.id) {
+      voice.src = 'audio/' + b.id + '.mp3';
+    }
+    voice.dataset.id = b.id;
+    tracking = true;
+    if (localSeek) seekClip(b.id,off);
+    else {
+      voice.currentTime = off;
+      playClip();
+    }
+    const next = B[bi + 1]?.id;
+    if (hasClip(next) && preload?.dataset.next !== next) {
+      preload = new Audio();
+      preload.dataset.next = next;
+      preload.preload = 'auto';
+      preload.src = 'audio/' + next + '.mp3';
+    }
   }
   blocked.onclick = () => { blocked.hidden = true; soundOn = true; saveSound(); setSnd(); stopAudio(); if (playing && t >= B[bi].lead) startAudio(t - B[bi].lead); if (!playing && started && !ended) play(); bPlay.focus({ preventScroll: true }); };
   function saveSound() { try { localStorage.setItem(SOUNDKEY, soundOn ? 'on' : 'off'); } catch (e) { /* private mode */ } }
@@ -698,25 +782,50 @@
   let ccOn = true;
   function setPlayBtn() { bPlay.innerHTML = playing ? IC.pause : IC.play; bPlay.setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
   function play() {
+    if (document.hidden) return;
     if (ended) { replay(); return; }
     poster.hidden = true; document.body.classList.remove('posterup');
-    if (!started) { started = true; if (bi === 0 && t === 0) enter(0, true); }
-    playing = true; lastNow = 0; setPlayBtn();
-    if (audioFor === bi && voice.dataset.id === B[bi].id && voice.src && voice.paused && !voice.ended) { const pr = voice.play(); if (pr && pr.catch) pr.catch(onPlayErr); }
+    if (!started) { started = true; if (bi === 0 && t === 0) enter(0, false); }
+    playing = true; lastNow = 0; bar(); setPlayBtn();
+    if (tracking && !voice.ended) playClip();
+    else step();
     draw();
   }
-  function pause() { playing = false; setPlayBtn(); try { voice.pause(); } catch (e) { /* ignore */ } draw(); }
+  function pause() {
+    playing = false;
+    if (waitingForSeek) {voice.dataset.id='';stopAudio();}
+    generation++;
+    voice.pause();
+    loading.hidden = true;
+    if (tracking && !voice.seeking && voice.readyState >= 2) t = B[bi].lead + Math.min(voice.currentTime, B[bi].spd);
+    setPlayBtn();
+    draw();
+    layers.forEach(layer => layer.v.video?.pause());
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  window.addEventListener('pagehide', pause);
+  document.addEventListener('freeze', pause);
+  window.addEventListener('message', e => {
+    if (EMBED && e.source === parent && e.data?.type === 'gqwn-pause') pause();
+  });
   const toggle = () => (playing ? pause() : play());
-  function seekTo(i) {
+  function seekTo(i, offset = 0) {
     i = clamp(i, 0, N - 1);
     endc.hidden = true; ended = false; poster.hidden = true; document.body.classList.remove('posterup');
     if (!started) started = true;
-    enter(i, true);
+    enter(i, true, offset);
   }
   function end() {
     playing = false; ended = true; stopAudio(); setPlayBtn(); t = B[bi].dur; draw(); ccP.textContent = ''; ccP.dataset.k = '';
     const had = document.activeElement && document.activeElement !== document.body;
-    endc.hidden = false; fit();
+    endc.hidden = false; bar(); fit();
+    if (!EMBED) {
+      try {
+        const key='gqwn-lesson-done';
+        const done=JSON.parse(localStorage.getItem(key)||'{}');
+        done.watch=true; localStorage.setItem(key,JSON.stringify(done));
+      } catch(e) { /* Storage can be disabled. */ }
+    }
     if (!posted) { posted = true; try { window.parent.postMessage({ type: 'gqwn-film-done' }, '*'); } catch (e) { /* opened on its own */ } }
     if (QAON) draw();
     if (had) $('#endT').focus({ preventScroll: true });
@@ -724,13 +833,44 @@
   function replay() { endc.hidden = true; ended = false; enter(0, true); play(); }
   $('#pPlay').onclick = () => { prime(); play(); bPlay.focus({ preventScroll: true }); };
   bPlay.onclick = () => { prime(); toggle(); };
-  $('#bPrev').onclick = () => seekTo(t > 2 && !ended ? bi : bi - 1);
-  $('#bNext').onclick = () => { if (bi < N - 1) seekTo(bi + 1); };
-  dotEls.forEach((d) => { d.onclick = () => seekTo(+d.dataset.b); });
-  document.querySelectorAll('.mch button').forEach((c) => { c.onclick = () => { seekTo(B.findIndex((b) => b.ch === +c.dataset.ch)); if (!playing) play(); }; });
+  function scrub(seconds) {
+    const at = clamp(seconds, 0, TOTAL);
+    let i = N - 1;
+    while (i && START[i] > at) i--;
+    seekTo(i, at - START[i]);
+  }
+  timeline.oninput = () => scrub(+timeline.value);
+  timeline.onkeydown = e => {
+    const keys = ['ArrowRight','ArrowLeft','PageUp','PageDown','Home','End'];
+    if (!keys.includes(e.key)) return;
+    e.preventDefault();
+    if (e.key === 'ArrowRight') seekTo(bi + 1);
+    else if (e.key === 'ArrowLeft') seekTo(t > 2 ? bi : bi - 1);
+    else if (e.key === 'Home' || e.key === 'End') scrub(e.key === 'Home' ? 0 : TOTAL);
+    else scrub(chapterTimes[clamp(B[bi].ch + (e.key === 'PageUp' ? 1 : -1), 0, CH.length - 1)]);
+    showTip(B[bi].ch);
+  };
+  $('#backTen').onclick = () => scrub(START[bi] + t - 10);
+  $('#speed').onchange = e => {
+    SPEED = Number(e.target.value);
+    if (tracking) voice.playbackRate = SPEED;
+    layers.forEach(l => { if (l.v.video) l.v.video.playbackRate = SPEED; });
+    lastNow = 0;
+  };
+  function menu(open, restore) {
+    more.hidden = !open;
+    settings.setAttribute('aria-expanded',String(open));
+    if (restore) settings.focus({preventScroll:true});
+  }
+  settings.onclick = () => menu(more.hidden);
+  document.addEventListener('pointerdown', e => {
+    if (!settings.contains(e.target) && !more.contains(e.target)) menu(false);
+  });
+  document.addEventListener('focusin', e => {
+    if (!settings.contains(e.target) && !more.contains(e.target)) menu(false);
+  });
   bCC.onclick = () => { ccOn = !ccOn; bCC.setAttribute('aria-pressed', String(ccOn)); ccP.dataset.k = '-'; draw(); };
   $('#eReplay').onclick = () => { replay(); bPlay.focus({ preventScroll: true }); };
-  $('#eNext').addEventListener('click', () => { try { window.parent.postMessage({ type: 'gqwn-film-done', action: 'next' }, '*'); } catch (e) { /* opened on its own */ } });
   /* full screen, only where the page is allowed it */
   const canFs = !!(document.documentElement.requestFullscreen && document.fullscreenEnabled !== false);
   if (canFs) {
@@ -739,40 +879,36 @@
     document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; bFs.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen'); bFs.innerHTML = on ? IC.unfull : IC.full; });
   }
 
-  /* the seek bar's tooltip: above everything, on hover and on keyboard focus */
   let tipFor = null;
-  function placeTip(d) {
-    const r = d.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight, vw = document.documentElement.clientWidth;
-    let x = r.left + r.width / 2 - tw / 2; x = clamp(x, 6, vw - tw - 6);
-    let y = r.top - th - 8; if (y < 4) y = r.bottom + 8;
-    tip.style.left = x + 'px'; tip.style.top = y + 'px';
-    tip.style.setProperty('--ax', (r.left + r.width / 2 - x) + 'px');
+  function placeTip(mark) {
+    const r = mark.getBoundingClientRect();
+    const x = clamp(r.left - tip.offsetWidth / 2, 6, innerWidth - tip.offsetWidth - 6);
+    tip.style.left = x + 'px';
+    tip.style.top = Math.max(2,r.top - tip.offsetHeight - 14) + 'px';
+    tip.style.setProperty('--ax', r.left - x + 'px');
   }
-  function showTip(d, byMouse) {
-    tip.classList.toggle('hov', !!byMouse);   /* only a tip opened by the pointer takes the pointer, so a keyboard tip never blocks a click */
-    const i = +d.dataset.b, b = B[i], w = lab(b.text).split(' ');
-    tip.innerHTML = `<b>Part ${b.ch + 1} · ${esc(chapLabel(b.ch))}</b><span>${esc(w.slice(0, 8).join(' '))}${w.length > 8 ? '…' : ''}</span><i>${mmss(START[i])}</i>`;
-    tip.hidden = false; tipFor = d; placeTip(d);
+  function showTip(i) {
+    tipFor = $('[data-part="' + i + '"]');
+    nowC.style.visibility=i===B[bi].ch?'hidden':'';
+    tip.textContent = chapLabel(i);
+    tip.hidden = false;
+    placeTip(tipFor);
   }
-  function hideTip() { clearTimeout(tipT); tip.hidden = true; tipFor = null; }
-  /* the tip stays while the pointer is on the beat or on the tip itself, with a short grace period to cross the gap */
-  let tipT = 0, overTip = false;
-  /* hover tips only where the pointer really hovers; on a touch screen a tap focuses the beat, and that tip never takes the next tap */
-  const HOVER = window.matchMedia ? matchMedia('(hover: hover) and (pointer: fine)') : { matches: true };
-  const laterHide = (d) => { clearTimeout(tipT); tipT = setTimeout(() => { if (!overTip && document.activeElement !== d && !(tipFor && tipFor.matches(':hover'))) hideTip(); }, 300); };
-  tip.addEventListener('mouseenter', () => { overTip = true; clearTimeout(tipT); });
-  tip.addEventListener('mouseleave', () => { overTip = false; if (tipFor) laterHide(tipFor); });
-  dotEls.forEach((d) => {
-    d.addEventListener('mouseenter', () => { if (!HOVER.matches) return; clearTimeout(tipT); showTip(d, true); }); d.addEventListener('mouseleave', () => laterHide(d));
-    d.addEventListener('focus', () => showTip(d)); d.addEventListener('blur', () => { if (!overTip) hideTip(); });
-  });
+  function hideTip() { nowC.style.visibility=''; tip.hidden = true; tipFor = null; }
+  timeline.onmousemove = e => {
+    const r = timeline.getBoundingClientRect();
+    const i = chapterTimes.findIndex(t => Math.abs(r.left + r.width * t / TOTAL - e.clientX) < 10);
+    if (i >= 0) showTip(i); else hideTip();
+  };
+  timeline.onfocus = () => showTip(B[bi].ch);
+  timeline.onmouseleave = timeline.onblur = hideTip;
 
   /* transcript: focus moves in, Tab stays in, Escape closes, focus goes back */
   let trBack = null, wasPlaying = false;
   const outside = () => [player];
-  function openTr() { trBack = document.activeElement; wasPlaying = playing; if (playing) pause(); hideTip(); tdlg.hidden = false; outside().forEach((c) => c.setAttribute('inert', '')); $('#tT').focus({ preventScroll: true }); }
+  function openTr() { trBack = settings; menu(false); wasPlaying = playing; if (playing) pause(); hideTip(); tdlg.hidden = false; outside().forEach((c) => c.setAttribute('inert', '')); $('#tT').focus({ preventScroll: true }); }
   function closeTr() { tdlg.hidden = true; outside().forEach((c) => c.removeAttribute('inert')); if (trBack && trBack.focus && document.contains(trBack)) trBack.focus({ preventScroll: true }); }
-  $('#bTr').onclick = openTr; $('#eTr').onclick = openTr; $('#tClose').onclick = closeTr;
+  if (!EMBED) $('#bTr').onclick = openTr; $('#tClose').onclick = closeTr;
   tdlg.addEventListener('click', (e) => { if (e.target === tdlg) closeTr(); });
   tdlg.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); closeTr(); return; }
@@ -782,10 +918,11 @@
   });
   document.addEventListener('keydown', (e) => {
     if (!tdlg.hidden) return;
-    if (e.key === 'Escape') { if (!tip.hidden) hideTip(); return; }
+    if (e.key === 'Escape') { if (!more.hidden) menu(false,true); hideTip(); return; }
+    if (more.contains(e.target)) return;
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const tag = e.target && e.target.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+    if ((tag === 'INPUT' && e.target !== timeline || e.defaultPrevented) || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
     /* letter keys only while focus is inside the player, so they never fire from elsewhere on the page */
     const inPlayer = !!(e.target && player.contains(e.target));
     const letter = e.key === 'k' || e.key === 'K' || e.key === 'c' || e.key === 'C';
@@ -799,11 +936,11 @@
   /* ================= 10. Start: paused on the poster, over the morning board ================= */
   if (MUTE || FAST) soundOn = soundOn && !MUTE;
   document.body.classList.add('posterup');
-  showVis('h3', 0, true); build('h3').draw(B[idx('f2')], 0.5, 0, B[idx('f2')].lead, 0);
-  fit(); syncDots(); requestAnimationFrame(loop);
+  showVis('cover', 0, true);
+  fit(); bar(); requestAnimationFrame(loop);
   /* load the moving shots and the stills ahead, so a cut never waits */
   B.forEach((b) => b.cuts.forEach((c) => { if (['flow', 'map', 'bits', 'client', 'verify'].indexOf(c[1]) < 0) build(c[1]); }));
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fit(); if (!started) build('h3').draw(B[idx('f2')], 0.5, 0, B[idx('f2')].lead, 0); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fit();  });
 
   /* ================= 11. QA (?qa=1): real clicks on real targets, after checking nothing covers them ================= */
   if (!QAON) return;
@@ -819,24 +956,43 @@
   if (QAON) window.QA = Object.assign(window.QA || {}, {
     click, until, sleep, state: {},
     /* jump to a moment and hold it there (for screenshots): beat id, fraction of its spoken part */
-    ids: B.map((b) => b.id),
-    goto(id, frac) { const i = idx(id); poster.hidden = true; document.body.classList.remove('posterup'); started = true; endc.hidden = true; ended = false; playing = false; setPlayBtn(); enter(i, true); const b = B[i]; t = frac < 0 ? b.lead * 0.5 : b.lead + clamp(frac, 0, 1) * b.spd; draw(); return window.QA.state; },
+    starts: START, scrub,
+    cut(i, offset) {
+      playing = false; setPlayBtn();
+      if (offset < 0 && i > 0) seekTo(i-1, B[i-1].dur+offset);
+      else if (offset < 0) { showVis('cover',0,true); poster.hidden=false; started=false; document.body.classList.add('posterup'); bar(); fit(); }
+      else {
+        if (i === 0) { poster.hidden=true; started=true; document.body.classList.remove('posterup'); bar(); }
+        if (bi !== i || offset < t || i===0 && offset===0) enter(i,false);
+        t=offset; draw();
+      }
+    }, ids: B.map((b) => b.id),
+    goto(id, frac) {
+      const i = idx(id), b = B[i];
+      playing = false; setPlayBtn();
+      seekTo(i, frac < 0 ? b.lead * 0.5 : b.lead + clamp(frac, 0, 1) * b.spd);
+      return window.QA.state;
+    },
     async autoplay() {
       let n = 0; const c = async (s) => { await click(s); n++; await sleep(60); };
       await c('#pPlay');
       await until(() => bi >= 1, 20000, 'beat 2');
-      await c('#bNext'); await c('#bNext');
+      const arrow = key => bPlay.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true}));
+      arrow('ArrowRight'); arrow('ArrowRight');
       if (bi !== 3) throw new Error('QA: Forward did not move two beats (beat ' + (bi + 1) + ')');
-      await c('#bPrev'); if (bi !== 2) throw new Error('QA: Back did not move one beat');
+      arrow('ArrowLeft'); if (bi !== 2) throw new Error('QA: Back did not move one beat');
       await c('#bPlay'); if (playing) throw new Error('QA: Pause did not pause');
       const t1 = t; await sleep(500); if (t !== t1) throw new Error('QA: the clock moved while paused');
       await c('#bPlay'); if (!playing) throw new Error('QA: Play did not resume');
-      await c(`[data-b="${idx('w5')}"]`); if (B[bi].id !== 'w5') throw new Error('QA: the seek bar did not jump to w5');
+      timeline.value = START[idx('w5')]+0.01; timeline.dispatchEvent(new Event('input')); if (B[bi].id !== 'w5') throw new Error('QA: the seek bar did not jump to w5');
       await c('#bCC'); if (ccOn) throw new Error('QA: captions did not turn off'); await c('#bCC');
-      await c('#bTr'); if (tdlg.hidden) throw new Error('QA: transcript did not open');
-      await c('#tClose'); if (!tdlg.hidden) throw new Error('QA: transcript did not close');
+      await c('#settings');
+      if (!EMBED) {
+        await c('#bTr'); if (tdlg.hidden) throw new Error('QA: transcript did not open');
+        await c('#tClose'); if (!tdlg.hidden) throw new Error('QA: transcript did not close');
+      } else await c('#settings');
       if (!playing) await c('#bPlay');
-      await c(`[data-b="0"]`); seen.clear(); seen.add(B[0].id);
+      scrub(0); seen.clear(); seen.add(B[0].id);
       if (!playing) await c('#bPlay');
       await until(() => ended, (TOTAL * 1000) / SPEED + 30000, 'the end card');
       if (endc.hidden) throw new Error('QA: the end card is not showing');

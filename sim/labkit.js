@@ -60,56 +60,86 @@
   /* ---------- the voice: one clip at a time; the words are always on screen; clips play only when listed in audio/manifest.js.
      say() settles when the clip ends or is cut off, or, with o.wait and no clip, after the reading time of o.text. ---------- */
   const Voice = (() => {
-    let on = true; try { on = localStorage.getItem('gqwnVoice') !== 'off'; } catch (e) { /* private mode */ }
+    let on = true; try { on = (localStorage.getItem('gqwn-sound') ?? localStorage.getItem('gqwnVoice')) !== 'off'; } catch (e) { /* private mode */ }
     let cur = null, curDone = null, last = null, blocked = false, primed = false; const subs = [], playSubs = [], pool = {};
     const has = (id) => !!(id && VO[id]) && !MUTE && !FAST;
     const fire = () => playSubs.forEach((f) => f(!!cur));
     function settle() { const d = curDone; curDone = null; if (d) d(); }
-    function stop() { const a = cur; cur = null; settle(); fire(); if (a) { try { a.pause(); } catch (e) { /* gone */ } } }
-    function setBlocked(v) { if (blocked === v) return; blocked = v; subs.forEach((f) => f(v)); }
-    function say(id, o) {
-      o = o || {};
-      if (!id) return Promise.resolve();
-      last = { id, o }; stop();
-      const fallback = () => (o.wait ? new Promise((r) => setTimeout(r, textSecs(o.text) * 1000 / SPEED)) : Promise.resolve());
-      if (!on || !has(id) || !primed) return fallback();
-      /* one audio element per clip, kept and rewound for Replay, so a clip is fetched once, not on every play */
-      const a = pool[id] || (pool[id] = Object.assign(new Audio(), { preload: 'auto', src: 'audio/' + id + '.mp3' }));
-      try { a.currentTime = 0; } catch (e) { /* not seekable yet */ }
-      cur = a;
-      const done = new Promise((r) => {
-        curDone = r;
-        const fin = () => { if (cur === a) { cur = null; settle(); fire(); } };
-        a.addEventListener('ended', fin, { once: true }); a.addEventListener('error', fin, { once: true });
-      });
-      const p = a.play();
-      fire();
-      if (o.onStart) a.addEventListener('playing', o.onStart, { once: true });
-      if (p && p.then) p.then(() => setBlocked(false), (err) => { if (err && err.name === 'NotAllowedError') { setBlocked(true); if (a === cur) { cur = null; settle(); fire(); } } });
-      return done;
+    let generation = 0, queue = Promise.resolve();
+    const available = () => !document.hidden && (!EMBED || !window.frameElement?.closest('[hidden]'));
+    function stop() {
+      generation++;
+      queue = Promise.resolve();
+      cut();
     }
+    function cut() { const a = cur; cur = null; settle(); fire(); if (a) { try { a.pause(); } catch (e) { /* gone */ } } }
+    function setBlocked(v) { if (blocked === v) return; blocked = v; subs.forEach((f) => f(v)); }
+    function enqueue(fn) {
+      const token = generation;
+      queue = queue.then(() => token === generation && available() ? fn() : undefined);
+      return queue;
+    }
+    function play(path,o) {
+      const a = pool[path] || (pool[path] = Object.assign(new Audio(), {preload:'auto',src:path}));
+      try { a.currentTime = 0; } catch {}
+      cur = a;
+      fire();
+      return new Promise(resolve => {
+        const start = () => { if (cur === a && available()) o.onStart?.(); };
+        const finish = () => { if (cur === a) { cur = null; settle(); fire(); } };
+        curDone = () => {
+          a.removeEventListener('playing',start);
+          a.removeEventListener('ended',finish);
+          a.removeEventListener('error',finish);
+          o.onEnd?.();
+          resolve();
+        };
+        a.addEventListener('playing',start,{once:true});
+        a.addEventListener('ended',finish);
+        a.addEventListener('error',finish);
+        a.play().then(() => setBlocked(false),err => {
+          if (cur !== a) return;
+          if (err.name === 'NotAllowedError') setBlocked(true);
+          finish();
+        });
+      });
+    }
+    function say(id,o={}) {
+      if (!id) return Promise.resolve();
+      last = {id,o};
+      return enqueue(() => {
+        if (!on || !has(id) || !primed) return o.wait ? sleep(textSecs(o.text)*1000/SPEED) : undefined;
+        return play('audio/'+id+'.mp3',o);
+      });
+    }
+    function effect(id) {
+      if (!on || MUTE || FAST || !primed) return Promise.resolve();
+      return enqueue(async () => {
+        await play('sfx/'+id+'.wav',{});
+        if (id !== 'tick') await sleep(320);
+      });
+    }
+    for (const event of ['pagehide','visibilitychange']) window.addEventListener(event, () => {
+      if (event === 'pagehide' || !available()) stop();
+    });
+    if (EMBED && window.frameElement) {
+      const watcher = new MutationObserver(() => {
+        if (!available() || !window.frameElement?.getClientRects().length) stop();
+      });
+      for (let e = window.frameElement; e; e = e.parentElement)
+        watcher.observe(e,{attributes:true,attributeFilter:['class','hidden','style','inert']});
+    }
+    window.addEventListener('message',e=>{
+      if (e.source===parent && e.data?.type==='gqwn-pause') stop();
+    });
     return {
-      say, stop, has,
+      say, stop, has, effect,
       get on() { return on; }, get busy() { return !!cur; }, get el() { return cur; }, get blocked() { return blocked; }, get last() { return last; },
       prime() { primed = true; },
       onBlocked(fn) { subs.push(fn); }, onPlay(fn) { playSubs.push(fn); },
-      replay() { if (last) say(last.id, last.o); },
+      replay() { if (last) { stop(); say(last.id, last.o); } },
       unblock() { setBlocked(false); if (!on) this.set(true); this.replay(); },
-      set(v) { on = !!v; try { localStorage.setItem('gqwnVoice', on ? 'on' : 'off'); } catch (e) { /* private mode */ } if (!on) stop(); },
-      /* a soft two-note chime for an incoming message, made in the browser; off when sound is off */
-      chime() {
-        if (!on || MUTE || FAST || !primed) return;
-        try {
-          const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-          const ctx = Voice._ctx || (Voice._ctx = new C()); if (ctx.state === 'suspended') ctx.resume();
-          const t0 = ctx.currentTime + 0.02;
-          [[660, 0], [880, 0.13]].forEach(([f, d]) => {
-            const osc = ctx.createOscillator(), g = ctx.createGain(); osc.type = 'sine'; osc.frequency.value = f;
-            g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.07, t0 + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.6);
-            osc.connect(g).connect(ctx.destination); osc.start(t0 + d); osc.stop(t0 + d + 0.65);
-          });
-        } catch (e) { /* no audio */ }
-      }
+      set(v) { on = !!v; try { localStorage.setItem('gqwnVoice', on ? 'on' : 'off'); localStorage.setItem('gqwn-sound', on ? 'on' : 'off'); } catch (e) { /* private mode */ } if (!on) stop(); },
     };
   })();
 
